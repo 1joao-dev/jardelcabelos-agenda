@@ -1,5 +1,5 @@
 import {api,go} from './studio-api.js';
-import {stopIntro} from './motion-login.js?v=cinema1';
+import {stopIntro} from './motion-login.js?v=cinema2';
 
 const $=s=>document.querySelector(s);
 const cinema=$('#cinema'),entry=$('#entry'),panel=$('#auth-panel'),wrap=$('#access-form-wrap'),notice=$('#access-notice');
