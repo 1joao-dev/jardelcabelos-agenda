@@ -18,8 +18,8 @@
 /* The artwork and its moving optical layers share the same spatial camera. */
 .cinema-hero{position:absolute;top:0;left:50%;width:min(1050px,91vw);height:min(67vh,660px);transform:translateX(-50%);z-index:-1;transition:transform 1.05s var(--cinema-ease),width 1s var(--cinema-ease),height 1s var(--cinema-ease),top 1s var(--cinema-ease),opacity .7s;pointer-events:none;perspective:1100px}
 .hero-camera{position:absolute;inset:0;transform:translate3d(var(--camera-x),var(--camera-y),0);transition:transform .13s linear}
-.hero-artwork{position:absolute;inset:0;overflow:hidden;mask-image:radial-gradient(ellipse at 50% 50%,#000 0 44%,#000d 58%,transparent 77%);background:none;animation:hero-breathe 7s ease-in-out infinite alternate;transform-origin:50% 53%}
-.hero-identity{display:block;width:100%;height:100%;object-fit:contain;object-position:center 49%;filter:contrast(1.08) saturate(.92) brightness(1.12);transform:scale(1.15)}
+.hero-artwork{position:absolute;inset:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center;mask-image:radial-gradient(ellipse at 50% 50%,#000 0 44%,#000d 58%,transparent 77%);background:none;animation:hero-breathe 7s ease-in-out infinite alternate;transform-origin:50% 53%}
+.hero-identity{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;mask-image:radial-gradient(ellipse,#000 0 51%,#000e 59%,#0008 70%,transparent 86%);object-position:center 49%;filter:contrast(1.08) saturate(.92) brightness(1.12);transform:scale(1.15)}
 @keyframes hero-breathe{0%{transform:translateY(2px) scale(1) rotate(-.25deg)}100%{transform:translateY(-9px) scale(1.018) rotate(.25deg)}}
 .hero-aura{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 44%,#e4bd6839 0%,#5c9c6356 12%,#284f3430 34%,transparent 62%);filter:blur(30px);animation:aura-pulse 6s ease-in-out infinite alternate}
 @keyframes aura-pulse{to{opacity:.49;transform:scale(1.12)}}
@@ -51,7 +51,7 @@
 .cinema-footer{position:relative;z-index:4;min-height:49px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px clamp(22px,5vw,74px) 18px;font-size:11px;color:#9aab99;flex:none}
 .cinema-footer a{color:#d1c59d;text-decoration:none}.cinema-footer a:hover{text-decoration:underline}.cinema-footer span:last-child{text-align:right;font-size:11px}
 /* Second scene: the camera slides left, form cuts in with a soft reveal. */
-.cinema[data-scene="auth"] .cinema-hero{width:min(930px,72vw);height:min(89vh,850px);top:3%;transform:translateX(-88%) scale(.91);opacity:.95}
+.cinema[data-scene="auth"] .cinema-hero{width:min(880px,67vw);height:min(77vh,760px);top:8%;transform:translateX(-81%) scale(.94);opacity:.95}
 .cinema[data-scene="auth"] .cinema-hero .hero-ring{opacity:.55}
 .cinema[data-scene="auth"] .cinema-entry{opacity:0;transform:translateY(36px) scale(.97);pointer-events:none;position:absolute;left:50%;bottom:50px;margin:0;translate:-50% 0}
 .cinema-auth{position:relative;align-self:flex-end;z-index:5;margin:auto clamp(26px,8vw,145px) auto auto;width:min(455px,calc(100% - 48px));padding:26px 30px 28px;border:1px solid #caa96545;border-radius:25px;background:linear-gradient(140deg,#1e3427ee 0%,#11271ce8 42%,#0e1f16ef 100%);box-shadow:0 42px 110px #0007,inset 0 1px 0 #f5e3b61c;overflow:hidden;backdrop-filter:blur(20px);transform-origin:50% 70%;animation:panel-in .77s var(--cinema-ease) both}
@@ -78,7 +78,7 @@
 .cinema-notice{position:relative;margin-top:16px;padding:10px 12px;border-radius:10px;background:#344d3194;color:#d7e5c7;font-size:12px;border:1px solid #87af6d43;line-height:1.5;animation:field-in .35s both}
 .cinema-notice.error{background:#74582f23;border-color:#d5b6764a;color:#e2cca0}
 .local-link-cinema{display:inline-flex;align-items:center;gap:6px;font-size:11px;margin-top:12px;text-decoration:none;color:#a8baa6}.local-link-cinema:hover{color:#f8e4bd;text-decoration:underline}
-.cinema-auth.exiting{animation:panel-out .32s ease-in both;pointer-events:none}
+.cinema-auth.exiting{position:absolute;right:clamp(26px,8vw,145px);top:50%;margin:0;translate:0 -50%;animation:panel-out .32s ease-in both;pointer-events:none}
 @keyframes panel-out{to{opacity:0;transform:translateX(25px) scale(.97);filter:blur(6px)}}
 /* Three synchronized opening tracks: matte / light / image camera / typography. */
 .opening-matte,.opening-line,.opening-flare{position:absolute;inset:0;pointer-events:none;opacity:0;z-index:8}
@@ -131,3 +131,9 @@
 @media(prefers-reduced-motion:reduce){.cinema *,.cinema *::before,.cinema *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.opening-matte,.opening-line,.opening-flare{display:none}.hero-camera{transform:none}#motion-dust{display:none}.cinema.access-exit{animation:none!important}}
 
 .cinema-permissions{font-size:11px;line-height:1.5;color:#a7b5a5}.cinema [hidden]{display:none!important}.cinema button:focus-visible{outline:2px solid #e7c682;outline-offset:3px}.auth-heading h2:focus{outline:none}
+
+.cinema[data-scene="auth"] #landing-local{display:none!important}
+.cinema[data-scene="auth"] #connection-status{margin-left:auto}
+@media(max-width:760px){.cinema-auth.exiting{right:auto;top:calc(73px + 115px);left:50%;translate:-50% 0;margin:0}}
+@media(max-width:760px) and (max-height:710px){.cinema-auth.exiting{top:147px}}
+@media(prefers-reduced-motion:reduce){#replay-intro{display:none!important}}
