@@ -23,10 +23,10 @@ create or replace function studio_private.require_role(p_roles text[]) returns v
 begin
  if not coalesce(studio_private.current_role()=any(p_roles),false) then raise exception 'Acesso não autorizado.' using errcode='42501'; end if;
 end $$;
-create or replace function public.studio_me() returns jsonb language sql stable security definer set search_path='' as $$
+create or replace function studio_private.studio_me() returns jsonb language sql stable security definer set search_path='' as $$
  select jsonb_build_object('role',studio_private.current_role(),'email',u.email,'name',left(coalesce(nullif(u.raw_user_meta_data->>'name',''),split_part(u.email,'@',1)),100)) from auth.users u where u.id=auth.uid() and u.email_confirmed_at is not null
 $$;
-create or replace function public.studio_staff_load() returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_staff_load() returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  perform studio_private.require_role(array['owner','admin']);
  return (select jsonb_build_object('data',data,'revision',revision,'hours',hours) from studio_private.state where id=1);
@@ -52,11 +52,11 @@ begin
   (case when x->>'status'='completed' then ((x->>'payment') in ('Pix','Dinheiro','Cartão de crédito','Cartão de débito','Outro') and (x->>'paidDate')::date::text=x->>'paidDate') else true end),false)) then raise exception 'Atendimento inválido.'; end if;
  if exists(
   with times as(select x->>'date' d,extract(hour from (x->>'time')::time)*60+extract(minute from (x->>'time')::time) st,(x->>'duration')::integer dur from jsonb_array_elements(p->'appointments') x where x->>'status'<>'cancelled'),
-  overlaps as(select st,max(st+dur) over(partition by d order by st,dur rows between unbounded preceding and 1 preceding) prev from times)
-  select 1 from overlaps where st<prev
+  overlap_checks as(select st,max(st+dur) over(partition by d order by st,dur rows between unbounded preceding and 1 preceding) prev from times)
+  select 1 from overlap_checks where st<prev
  ) then raise exception 'Existem horários em conflito.'; end if;
 end $$;
-create or replace function public.studio_staff_save(p_data jsonb,p_revision bigint) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_staff_save(p_data jsonb,p_revision bigint) returns jsonb language plpgsql security definer set search_path='' as $$
 declare rev bigint;
 begin
  perform studio_private.require_role(array['owner','admin']);
@@ -66,21 +66,21 @@ begin
  update studio_private.state set data=p_data,revision=revision+1 where id=1 returning revision into rev;
  return jsonb_build_object('revision',rev);
 end $$;
-create or replace function public.studio_staff_settings(p_days integer[],p_open integer,p_close integer,p_enabled boolean) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_staff_settings(p_days integer[],p_open integer,p_close integer,p_enabled boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 declare h jsonb;
 begin
  perform studio_private.require_role(array['owner','admin']);
  if p_days is null or cardinality(p_days)>7 or exists(select 1 from unnest(p_days) d where d is null or d<0 or d>6) or p_open is null or p_close is null or p_open<0 or p_close>1440 or p_close<=p_open or p_enabled is null or (p_enabled and cardinality(p_days)=0) then raise exception 'Horário de funcionamento inválido.'; end if;
  h=jsonb_build_object('days',to_jsonb(p_days),'open',p_open,'close',p_close,'enabled',p_enabled);
  update studio_private.state set hours=h,revision=revision+1 where id=1;
- return public.studio_staff_load();
+ return studio_private.studio_staff_load();
 end $$;
-create or replace function public.studio_owner_list() returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_owner_list() returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  perform studio_private.require_role(array['owner']);
  return coalesce((select jsonb_agg(jsonb_build_object('email',email,'role',role) order by role desc,email) from studio_private.staff),'[]'::jsonb);
 end $$;
-create or replace function public.studio_owner_admin(p_email text,p_enabled boolean) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_owner_admin(p_email text,p_enabled boolean) returns jsonb language plpgsql security definer set search_path='' as $$
 begin
  perform studio_private.require_role(array['owner']);
  p_email=lower(trim(p_email));
@@ -88,7 +88,7 @@ begin
  if exists(select 1 from studio_private.staff where email=p_email and role='owner') then raise exception 'Não é possível alterar o dono do studio.'; end if;
  if p_enabled then insert into studio_private.staff(email,role) values(p_email,'admin') on conflict(email) do nothing;
  else delete from studio_private.staff where email=p_email and role='admin'; end if;
- return public.studio_owner_list();
+ return studio_private.studio_owner_list();
 end $$;
 create or replace function studio_private.client_id() returns text language sql stable set search_path='' as $$ select 'auth-'||auth.uid()::text $$;
 create or replace function studio_private.local_now() returns timestamp language sql stable set search_path='' as $$ select now() at time zone 'America/Fortaleza' $$;
@@ -101,14 +101,14 @@ create or replace function studio_private.is_available(p_data jsonb,p_hours json
  and mod(p_start-(p_hours->>'open')::integer,30)=0
  and not exists(select 1 from jsonb_array_elements(p_data->'appointments') a where a->>'date'=p_date::text and a->>'status'<>'cancelled' and extract(hour from (a->>'time')::time)*60+extract(minute from (a->>'time')::time)<p_start+p_duration and extract(hour from (a->>'time')::time)*60+extract(minute from (a->>'time')::time)+(a->>'duration')::integer>p_start)
 $$;
-create or replace function public.studio_customer() returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_customer() returns jsonb language plpgsql security definer set search_path='' as $$
 declare d jsonb;
 begin
  perform studio_private.require_role(array['client']);
  select data into d from studio_private.state where id=1;
  return jsonb_build_object('services',coalesce((select jsonb_agg(jsonb_build_object('id',s->>'id','name',s->>'name','duration',s->'duration','cents',s->'cents')) from jsonb_array_elements(d->'services') s where s->'cents' is not null and s->'cents'<>'null'::jsonb),'[]'::jsonb),'bookings',coalesce((select jsonb_agg(jsonb_build_object('id',a->>'id','date',a->>'date','time',a->>'time','service',a->>'service','duration',a->'duration','cents',a->'cents','status',a->>'status') order by a->>'date' desc,a->>'time' desc) from jsonb_array_elements(d->'appointments') a where a->>'clientId'=studio_private.client_id()),'[]'::jsonb));
 end $$;
-create or replace function public.studio_slots(p_service text,p_date date) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_slots(p_service text,p_date date) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d jsonb; h jsonb; dur integer;
 begin
  perform studio_private.require_role(array['client']);
@@ -117,7 +117,7 @@ begin
  if dur is null then return '[]'::jsonb; end if;
  return coalesce((select jsonb_agg(to_char(timestamp '2000-01-01 00:00'+m*interval '1 minute','HH24:MI') order by m) from generate_series((h->>'open')::integer,(h->>'close')::integer-dur,30) m where studio_private.is_available(d,h,p_date,m,dur)),'[]'::jsonb);
 end $$;
-create or replace function public.studio_book(p_service text,p_date date,p_time text) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_book(p_service text,p_date date,p_time text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d jsonb; h jsonb; s jsonb; c text; p integer; id text; u record; ap jsonb;
 begin
  perform studio_private.require_role(array['client']);
@@ -139,7 +139,7 @@ begin
  update studio_private.state set data=d,revision=revision+1 where studio_private.state.id=1;
  return jsonb_build_object('id',id);
 end $$;
-create or replace function public.studio_cancel(p_id text) returns jsonb language plpgsql security definer set search_path='' as $$
+create or replace function studio_private.studio_cancel(p_id text) returns jsonb language plpgsql security definer set search_path='' as $$
 declare d jsonb; found_ap jsonb;
 begin
  perform studio_private.require_role(array['client']);
@@ -150,8 +150,47 @@ begin
  update studio_private.state set data=d,revision=revision+1 where id=1;
  return jsonb_build_object('ok',true);
 end $$;
--- Deny direct RPC access to anonymous users and permit only authenticated callers.
+
 revoke all on all functions in schema studio_private from public,anon,authenticated;
-revoke execute on function public.studio_me(),public.studio_staff_load(),public.studio_staff_save(jsonb,bigint),public.studio_staff_settings(integer[],integer,integer,boolean),public.studio_owner_list(),public.studio_owner_admin(text,boolean),public.studio_customer(),public.studio_slots(text,date),public.studio_book(text,date,text),public.studio_cancel(text) from public,anon,authenticated;
-grant execute on function public.studio_me(),public.studio_staff_load(),public.studio_staff_save(jsonb,bigint),public.studio_staff_settings(integer[],integer,integer,boolean),public.studio_owner_list(),public.studio_owner_admin(text,boolean),public.studio_customer(),public.studio_slots(text,date),public.studio_book(text,date,text),public.studio_cancel(text) to authenticated;
+grant usage on schema studio_private to authenticated;
+grant execute on function studio_private.studio_me() to authenticated;
+create or replace function public.studio_me() returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_me() $$;
+revoke all on function public.studio_me() from public,anon,authenticated;
+grant execute on function public.studio_me() to authenticated;
+grant execute on function studio_private.studio_staff_load() to authenticated;
+create or replace function public.studio_staff_load() returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_staff_load() $$;
+revoke all on function public.studio_staff_load() from public,anon,authenticated;
+grant execute on function public.studio_staff_load() to authenticated;
+grant execute on function studio_private.studio_staff_save(jsonb,bigint) to authenticated;
+create or replace function public.studio_staff_save(p_data jsonb,p_revision bigint) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_staff_save(p_data,p_revision) $$;
+revoke all on function public.studio_staff_save(jsonb,bigint) from public,anon,authenticated;
+grant execute on function public.studio_staff_save(jsonb,bigint) to authenticated;
+grant execute on function studio_private.studio_staff_settings(integer[],integer,integer,boolean) to authenticated;
+create or replace function public.studio_staff_settings(p_days integer[],p_open integer,p_close integer,p_enabled boolean) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_staff_settings(p_days,p_open,p_close,p_enabled) $$;
+revoke all on function public.studio_staff_settings(integer[],integer,integer,boolean) from public,anon,authenticated;
+grant execute on function public.studio_staff_settings(integer[],integer,integer,boolean) to authenticated;
+grant execute on function studio_private.studio_owner_list() to authenticated;
+create or replace function public.studio_owner_list() returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_owner_list() $$;
+revoke all on function public.studio_owner_list() from public,anon,authenticated;
+grant execute on function public.studio_owner_list() to authenticated;
+grant execute on function studio_private.studio_owner_admin(text,boolean) to authenticated;
+create or replace function public.studio_owner_admin(p_email text,p_enabled boolean) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_owner_admin(p_email,p_enabled) $$;
+revoke all on function public.studio_owner_admin(text,boolean) from public,anon,authenticated;
+grant execute on function public.studio_owner_admin(text,boolean) to authenticated;
+grant execute on function studio_private.studio_customer() to authenticated;
+create or replace function public.studio_customer() returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_customer() $$;
+revoke all on function public.studio_customer() from public,anon,authenticated;
+grant execute on function public.studio_customer() to authenticated;
+grant execute on function studio_private.studio_slots(text,date) to authenticated;
+create or replace function public.studio_slots(p_service text,p_date date) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_slots(p_service,p_date) $$;
+revoke all on function public.studio_slots(text,date) from public,anon,authenticated;
+grant execute on function public.studio_slots(text,date) to authenticated;
+grant execute on function studio_private.studio_book(text,date,text) to authenticated;
+create or replace function public.studio_book(p_service text,p_date date,p_time text) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_book(p_service,p_date,p_time) $$;
+revoke all on function public.studio_book(text,date,text) from public,anon,authenticated;
+grant execute on function public.studio_book(text,date,text) to authenticated;
+grant execute on function studio_private.studio_cancel(text) to authenticated;
+create or replace function public.studio_cancel(p_id text) returns jsonb language sql security invoker set search_path='' as $$ select studio_private.studio_cancel(p_id) $$;
+revoke all on function public.studio_cancel(text) from public,anon,authenticated;
+grant execute on function public.studio_cancel(text) to authenticated;
 commit;
