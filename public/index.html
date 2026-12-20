@@ -6,24 +6,26 @@
 <meta name="theme-color" content="#171e1a">
 <meta name="description" content="Agenda e faturamento da Jardel Cabelos.">
 <title>Jardel Cabelos | Studio</title>
-<link rel="stylesheet" href="styles.css?v=studio2">
+<link rel="stylesheet" href="styles.css?v=contas1">
+<link rel="stylesheet" href="access.css?v=contas1">
 </head>
 <body>
-<div class="splash" id="splash" aria-hidden="true"><div class="splash-symbol">J<span>C</span></div><div class="splash-name">JARDEL CABELOS</div><div class="splash-line"></div></div>
-<div class="app" id="app">
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-original"><img src="assets/jc-hero.webp" alt=""></div><div class="splash-name">JARDEL CABELOS</div><div class="splash-line"></div></div>
+<div class="app" id="app" hidden>
  <header class="topbar">
-  <button class="brand" data-action="navigate" data-view="home" aria-label="Jardel Cabelos, início"><span class="brand-mark">J<span>C</span></span><span class="brand-name">Jardel<span>Cabelos</span><small>BARBEARIA</small></span></button>
+  <button class="brand" data-action="navigate" data-view="home" aria-label="Jardel Cabelos, início"><span class="brand-mark original"><img src="assets/jc-hero.webp" alt=""></span><span class="brand-name">Jardel<span>Cabelos</span><small>BARBEARIA</small></span></button>
   <nav id="nav" aria-label="Menu principal"></nav>
-  <div class="top-actions"><span class="today-label" id="today-label"></span><button class="icon-button settings-button" data-action="backup" title="Backup e configurações" aria-label="Backup e configurações"><span data-icon="settings"></span></button></div>
+  <div class="top-actions"><span id="role-label" class="role-pill" hidden></span><a id="login-link" class="login-link" href="entrar.html">Entrar</a><span class="today-label" id="today-label"></span><button class="icon-button settings-button" data-action="backup" title="Backup e configurações" aria-label="Backup e configurações"><span data-icon="settings"></span></button></div>
  </header>
  <div class="demo-banner" id="demo-banner" hidden><strong>Modo demonstração · Dados fictícios</strong><button data-action="demo" class="ghost small">Sair da demonstração</button></div>
  <main id="main" tabindex="-1" class="main"></main>
- <footer class="footer"><span>Jardel Cabelos <span class="footer-dot">·</span> <strong id="crumb">Visão geral</strong></span><button data-action="backup" class="local-link"><span class="local-dot"></span> Dados neste dispositivo</button></footer>
+ <footer class="footer"><span>Jardel Cabelos <span class="footer-dot">·</span> <strong id="crumb">Visão geral</strong></span><button data-action="backup" class="local-link"><span class="local-dot"></span> <span id="sync-label">Dados neste dispositivo</span></button></footer>
  <nav class="bottom-nav" id="mobile-nav" aria-label="Menu móvel"></nav>
 </div>
 <div class="dialog-shell" id="dialog-shell" hidden><div class="overlay" data-action="close"></div><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title"><div class="dialog-handle"></div><header class="dialog-header"><h2 id="dialog-title"></h2><button class="icon-button" data-action="close" aria-label="Fechar"><span data-icon="x"></span></button></header><div id="dialog-content"></div></section></div>
+<div id="startup-error" class="startup-error" hidden><h1>Conexão indisponível</h1><p>Não foi possível verificar o acesso. Recarregue a página para tentar novamente.</p><a class="login-link" href="/">Tentar novamente</a></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <input id="import-file" type="file" accept="application/json,.json" hidden>
-<script type="module" src="app.js?v=studio2"></script>
+<script type="module" src="app.js?v=contas1"></script>
 </body>
 </html>
