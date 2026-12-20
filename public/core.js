@@ -18,11 +18,24 @@ const opt=(v,max=500)=>typeof v==='string'&&v.length<=max;
 const centsOk=n=>Number.isInteger(n)&&n>=0&&n<=100000000;
 const durationOk=n=>Number.isInteger(n)&&n>=5&&n<=480;
 const idOk=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(id);
+export const isPaid=a=>a.status==='completed'&&PAYMENTS.includes(a.payment)&&isDate(a.paidDate);
+export const awaitsPayment=a=>a.status==='completed'&&!isPaid(a);
+export const canReceive=(a,today=dateKey())=>!!a&&!isPaid(a)&&['scheduled','completed'].includes(a.status)&&a.date<=today;
+export function recordPayment(a,{payment,paidDate,cents},today=dateKey()){
+ if(!canReceive(a,today))throw Error('Este atendimento não está disponível para recebimento.');
+ if(!PAYMENTS.includes(payment))throw Error('Escolha a forma de pagamento.');
+ if(!isDate(paidDate)||paidDate<a.date||paidDate>today)throw Error('Informe a data real do recebimento, a partir da data do serviço.');
+ if(!centsOk(cents))throw Error('Informe um valor válido.');
+ return {...a,status:'completed',payment,paidDate,cents};
+}
 export function checkAppointment(a,db){
  if(!idOk(a.id)||!db.clients.some(c=>c.id===a.clientId))return 'Selecione ou cadastre um cliente.';
  if(!text(a.service,100)||!isDate(a.date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.time)||!durationOk(a.duration)||toMinutes(a.time)+a.duration>1440||!centsOk(a.cents)||!Object.hasOwn(STATUSES,a.status)||!opt(a.note,500))return 'Preencha os dados do atendimento corretamente.';
- if(a.status==='completed'&&!PAYMENTS.includes(a.payment))return 'Escolha a forma de pagamento.';
- if(a.status==='completed'&&!isDate(a.paidDate))return 'Informe a data do recebimento.';
+ if(a.status==='completed'&&(a.payment!==''||a.paidDate!=='')){
+  if(!PAYMENTS.includes(a.payment))return 'Escolha a forma de pagamento.';
+  if(!isDate(a.paidDate)||a.paidDate<a.date)return 'Informe a data do recebimento, a partir do dia do serviço.';
+ }
+ if(a.status!=='completed'&&(a.payment||a.paidDate))return 'Conclua o atendimento para registrar o recebimento.';
  if(a.status!=='cancelled'&&db.appointments.some(x=>x.id!==a.id&&x.status!=='cancelled'&&x.date===a.date&&toMinutes(x.time)<toMinutes(a.time)+a.duration&&toMinutes(a.time)<toMinutes(x.time)+x.duration))return 'Este horário já está ocupado. Escolha outro horário.';
  return '';
 }
@@ -38,10 +51,10 @@ export function checkBackup(d){
 export function totals(db,start,end=start) {
  const inRange=s=>s>=start&&s<=end;
  const ap=db.appointments.filter(a=>inRange(a.date));
- const receipts=db.appointments.filter(a=>a.status==='completed'&&inRange(a.paidDate));
+ const receipts=db.appointments.filter(a=>isPaid(a)&&inRange(a.paidDate));
  const revenue=receipts.reduce((sum,a)=>sum+a.cents,0);
  const expenses=db.expenses.filter(e=>inRange(e.date)).reduce((sum,e)=>sum+e.cents,0);
- return {scheduled:ap.filter(a=>a.status==='scheduled').length,completed:ap.filter(a=>a.status==='completed').length,cancelled:ap.filter(a=>a.status==='cancelled').length,total:ap.filter(a=>a.status!=='cancelled').length,forecast:ap.filter(a=>a.status==='scheduled').reduce((sum,a)=>sum+a.cents,0),revenue,expenses,net:revenue-expenses,receipts};
+ return {scheduled:ap.filter(a=>a.status==='scheduled').length,completed:ap.filter(a=>a.status==='completed').length,cancelled:ap.filter(a=>a.status==='cancelled').length,total:ap.filter(a=>a.status!=='cancelled').length,pending:ap.filter(awaitsPayment).length,forecast:ap.filter(a=>a.status==='scheduled'||awaitsPayment(a)).reduce((sum,a)=>sum+a.cents,0),revenue,expenses,net:revenue-expenses,receipts};
 }
 export function periodRange(date,period){if(period==='week'){const day=fromDate(date).getDay();const start=shiftDate(date,-((day+6)%7));return [start,shiftDate(start,6)]}if(period==='month'){const d=fromDate(date);return [dateKey(new Date(d.getFullYear(),d.getMonth(),1)),dateKey(new Date(d.getFullYear(),d.getMonth()+1,0))]}return[date,date]}
 export function makeDemo(day){

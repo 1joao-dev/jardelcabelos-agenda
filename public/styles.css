@@ -323,3 +323,11 @@ form .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:
 .calendar-panel .date-actions .icon-button{color:#23422d}
 .calendar-panel .section-head h2,.studio-date small,.today-label{text-transform:none}
 .calendar-panel .section-head h2::first-letter,.studio-date small::first-letter,.today-label::first-letter{text-transform:uppercase}
+
+/* Recebimentos presenciais */
+.manual-receipts .section-head p{margin:4px 0 0}
+.manual-receipt-action{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.manual-receipt-action strong{white-space:nowrap}
+.receipt-summary{background:#e7eee0;padding:14px 16px;border-radius:12px;margin-bottom:18px}
+.receipt-summary p{font-size:13px;line-height:1.5;margin:4px 0 0}
+@media(max-width:560px){.manual-receipt-row{flex-wrap:wrap}.manual-receipt-action{flex:1 0 100%;justify-content:space-between;padding-left:43px}.manual-receipt-action button{white-space:normal;text-align:center}.appointment-value .status{white-space:normal}}
