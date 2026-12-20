@@ -100,3 +100,9 @@
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.experience *,.experience *::before,.experience *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.brand-opening,#replay-intro{display:none!important}.motion-ready .reveal{opacity:1!important;translate:0 0!important;filter:none!important}.product-camera{transform:none}.schedule-card,.journey-token{transition:none}.experience-auth.exiting{animation:none!important}}
 .experience.access-exit{animation:experience-away .36s ease-in both}@keyframes experience-away{to{opacity:0;filter:blur(6px);transform:scale(.995)}}
 .experience.is-opening .experience-nav>*:not(#skip-intro){animation:nav-return .25s 2.66s both}@keyframes nav-return{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+/* Final layout and navigation polish. */
+:root{scrollbar-color:#596e4e #09120c;scrollbar-width:thin;scrollbar-gutter:stable;color-scheme:dark}
+.experience-nav::after{content:"";position:absolute;left:0;bottom:-1px;width:100%;height:2px;background:linear-gradient(90deg,#a0b87b,#dfc77f);transform:scaleX(var(--read,0));transform-origin:0 50%;pointer-events:none}
+.phone-service{display:grid;gap:3px;border:1px solid #b2c79131;border-radius:8px;padding:9px 10px;background:#a7be7011;margin-top:6px}.phone-service small{color:#9eb994;font-size:8px}.phone-service b{font-size:11px;font-weight:600;color:#e8edd7}
+@media(min-width:761px){.access-section{min-height:calc(100svh - 160px);display:flex;align-items:center}.access-section-inner{width:100%}}
+@media(max-width:760px){.phone-service{padding:5px 6px;margin-top:2px;gap:2px}.phone-service small{font-size:6px}.phone-service b{font-size:8px}}
