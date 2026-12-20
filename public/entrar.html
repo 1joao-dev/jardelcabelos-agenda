@@ -1,69 +1,107 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08130e"><meta name="description" content="Entre no Jardel Cabelos e acesse sua agenda.">
-<title>Jardel Cabelos | Acesso</title>
-<link rel="preload" as="image" href="assets/jc-hero.webp">
-<link rel="stylesheet" href="styles.css?v=contas1">
-<link rel="stylesheet" href="access.css?v=contas1">
-<link rel="stylesheet" href="motion-login.css?v=cinema2">
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+ <meta name="theme-color" content="#091710"><meta name="description" content="Jardel Cabelos. Agende seu horário e acesse o studio.">
+ <title>Jardel Cabelos | Studio digital</title>
+ <link rel="preload" as="image" href="assets/jc-hero.webp">
+ <link rel="stylesheet" href="styles.css?v=experience1">
+ <link rel="stylesheet" href="access.css?v=experience1">
+ <link rel="stylesheet" href="motion-login.css?v=cinema2">
+ <link rel="stylesheet" href="experience.css?v=experience1">
 </head>
-<body class="cinema-page">
-<main id="cinema" class="cinema" data-scene="landing">
- <div class="cinema-atmosphere" aria-hidden="true">
-  <div class="atmosphere-halo"></div>
-  <div class="atmosphere-floor"></div>
-  <div class="cinema-grain"></div>
-  <canvas id="motion-dust"></canvas>
-  <div class="cinema-vignette"></div>
+<body class="experience-page">
+<main id="cinema" class="experience" data-scene="landing">
+ <div class="brand-opening" id="intro" aria-hidden="true">
+  <div class="intro-frame"></div><div class="intro-orbit"></div>
+  <img src="assets/jc-hero.webp" alt="" width="1536" height="1024">
+  <div class="intro-sweep"></div>
+  <div class="intro-word"><span>JARDEL</span><span>CABELOS</span></div>
  </div>
- <header class="cinema-top">
-  <button class="cinema-wordmark" data-home type="button" aria-label="Jardel Cabelos, início"><span class="wordmark-seal"><img src="assets/jc-hero.webp" alt=""></span><span>JARDEL<br><b>CABELOS</b></span></button>
-  <button id="replay-intro" type="button" class="motion-control"><span aria-hidden="true">↻</span> Rever abertura</button>
-  <button id="skip-intro" type="button" class="motion-control" hidden>Pular abertura <span aria-hidden="true">→</span></button>
+ <header class="experience-nav" id="inicio">
+  <a class="experience-brand" href="#inicio" aria-label="Jardel Cabelos, início"><span class="exp-seal"><img src="assets/jc-hero.webp" alt=""></span><span>JARDEL<b>CABELOS</b></span></a>
+  <nav aria-label="Navegação" class="nav-links"><a href="#como-funciona">Como funciona</a><a href="#entry">Área de acesso</a></nav>
+  <div class="nav-end"><button class="replay-button" id="replay-intro" type="button" aria-label="Rever abertura" title="Rever abertura">↻</button><a class="pill-link" href="#entry">Entrar <span aria-hidden="true">↗</span></a></div>
+  <button id="skip-intro" class="skip-experience" type="button" hidden>Pular abertura <span aria-hidden="true">→</span></button>
  </header>
- <section class="cinema-hero" aria-label="Identidade visual Jardel Cabelos">
-  <div class="hero-camera">
-   <div class="hero-aura" aria-hidden="true"></div>
-   <div class="hero-ring ring-inner" aria-hidden="true"></div><div class="hero-ring ring-outer" aria-hidden="true"></div>
-   <div class="hero-artwork">
-    <img class="hero-identity" src="assets/jc-hero.webp" alt="Marca original Jardel Cabelos, monograma dourado JC com navalha, tesoura e pente" width="1536" height="1024" fetchpriority="high">
-    <div class="artwork-glint" aria-hidden="true"></div>
+ <section class="brand-hero">
+  <div class="hero-beam beam-one" aria-hidden="true"></div><div class="hero-beam beam-two" aria-hidden="true"></div>
+  <div class="hero-noise" aria-hidden="true"></div><div class="hero-horizon" aria-hidden="true"></div>
+  <div class="hero-main">
+   <div class="hero-copy">
+    <div class="hero-overline"><span></span> Jardel Cabelos</div>
+    <h1><span>Seu estilo.</span><span>Seu tempo.</span><span class="hero-accent">Seu corte.</span></h1>
+    <p>Agende seu horário sem espera. O studio na palma da sua mão.</p>
+    <div class="hero-actions"><button class="primary-action" data-mode="client" type="button">Agendar horário <span aria-hidden="true">↗</span></button><a href="#entry" class="secondary-action">Já tenho conta <span aria-hidden="true">→</span></a></div>
+    <a class="scroll-cue" href="#como-funciona"><span>↓</span> Explore a experiência</a>
    </div>
-   <div class="hero-reflection" aria-hidden="true"></div>
-   <div class="hero-cross-light" aria-hidden="true"></div>
+   <div class="product-stage" id="product-stage" aria-label="Visualização tridimensional da agenda Jardel Cabelos">
+    <div class="stage-light" aria-hidden="true"></div><div class="stage-orbit orbit-a" aria-hidden="true"></div><div class="stage-orbit orbit-b" aria-hidden="true"></div>
+    <span class="stage-caption">PRÉVIA DA EXPERIÊNCIA</span>
+    <div class="product-camera">
+     <div class="brand-plaque" aria-hidden="true"><div class="plaque-image"></div><div class="plaque-edge"></div><span>Jardel Cabelos</span></div>
+     <div class="phone-shadow" aria-hidden="true"></div>
+     <div class="phone-model" aria-hidden="true">
+      <div class="phone-back"></div><div class="phone-side phone-side-left"></div><div class="phone-side phone-side-right"></div><div class="phone-side phone-side-top"></div><div class="phone-side phone-side-bottom"></div>
+      <div class="phone-front">
+       <div class="phone-screen">
+        <div class="phone-status"><span>9:41</span><span>◉ ▰</span></div><div class="phone-island"></div>
+        <div class="phone-art"><img src="assets/jc-hero.webp" alt=""></div>
+        <div class="phone-content"><small>JARDEL CABELOS</small><strong>Seu próximo<br>horário.</strong><span class="phone-section-title">Escolha seu horário</span><div class="phone-times"><span>09:00</span><span class="time-picked">10:00</span><span>11:00</span></div><span class="phone-cta">Agendar <b>↗</b></span></div>
+        <div class="phone-home"></div>
+       </div>
+      </div>
+     </div>
+     <div class="floating-ticket" aria-hidden="true"><div class="ticket-icon">✦</div><div><small>Seu próximo corte</small><strong>Agendamento</strong><span>Escolha o dia e horário</span></div><span class="ticket-arrow">↗</span></div>
+     <div class="floating-clock" aria-hidden="true"><div class="clock-face"><span></span><i></i></div><strong>No seu tempo.</strong></div>
+    </div>
+    <div class="stage-floor" aria-hidden="true"></div>
+   </div>
+  </div>
+  <div class="hero-bottom"><span>Agendamento online</span><span>Jardel Cabelos · Studio digital</span></div>
+ </section>
+ <section class="journey" id="como-funciona">
+  <div class="journey-inner">
+   <div class="journey-copy reveal">
+    <span class="section-label">Sua agenda, mais simples</span>
+    <h2>Entre.<br>Escolha.<br><em>Pronto.</em></h2>
+    <p>Escolha o serviço, encontre um horário disponível e confirme seu agendamento em poucos passos.</p>
+    <button class="dark-action" data-mode="client" type="button">Começar agendamento <span aria-hidden="true">↗</span></button>
+   </div>
+   <div class="journey-object" aria-label="Ilustração do fluxo de agendamento">
+    <div class="journey-glow"></div>
+    <div class="schedule-card reveal">
+     <div class="schedule-top"><span class="schedule-logo"><img src="assets/jc-hero.webp" alt=""></span><div><strong>Jardel Cabelos</strong><small>Prévia de agendamento</small></div><span>✦</span></div>
+     <div class="schedule-date"><small>Escolha o serviço</small><strong>Seu próximo horário.</strong></div>
+     <div class="schedule-services"><div><span>01</span><b>Corte</b><span>↗</span></div><div><span>02</span><b>Barba</b><span>↗</span></div><div><span>03</span><b>Corte + barba</b><span>↗</span></div></div>
+     <div class="schedule-bottom"><span>Selecionar horário</span><span>→</span></div>
+    </div>
+    <div class="journey-token reveal"><span class="token-check">✓</span><div><strong>Seu horário</strong><span>Na palma da mão</span></div></div>
+    <div class="journey-ring"></div>
+   </div>
   </div>
  </section>
- <section class="cinema-entry" id="entry">
-  <div class="entry-heading">
-   <h1><span>Jardel</span> <span>Cabelos</span><i>.</i></h1>
-   <p>Escolha seu acesso</p>
+ <section class="access-section" id="entry">
+  <div class="access-lightfield" aria-hidden="true"></div>
+  <div class="access-section-inner">
+   <div class="section-heading reveal"><span class="section-label">Acesse o studio</span><h2>Qual é o seu<br><em>acesso?</em></h2><p>Escolha seu perfil para continuar.</p></div>
+   <div class="profile-grid" aria-label="Escolha seu perfil">
+    <button class="profile-card reveal" type="button" data-mode="client"><span class="profile-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5m9-5v5M4 10h16m-12 5 2.5 2.5L16 12"/></svg></span><span class="profile-name">Cliente</span><span class="profile-description">Agende e acompanhe seus horários.</span><span class="profile-arrow" aria-hidden="true">↗</span></button>
+    <button class="profile-card reveal" type="button" data-mode="admin"><span class="profile-icon"><svg viewBox="0 0 24 24"><path d="M4 8h16M7 3v5m10-5v5M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M7 13h3m4 0h3m-10 4h3m4 0h3"/></svg></span><span class="profile-name">Administrador</span><span class="profile-description">Organize a agenda, clientes e caixa.</span><span class="profile-arrow" aria-hidden="true">↗</span></button>
+    <button class="profile-card reveal" type="button" data-mode="owner"><span class="profile-icon"><svg viewBox="0 0 24 24"><path d="M12 3 3.5 7v5c0 4.5 3.5 7.5 8.5 9 5-1.5 8.5-4.5 8.5-9V7L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span><span class="profile-name">Dono / Dev</span><span class="profile-description">Gerencie o sistema e as permissões.</span><span class="profile-arrow" aria-hidden="true">↗</span></button>
+   </div>
   </div>
-  <nav class="access-dock" aria-label="Escolha seu perfil">
-   <button class="dock-role" data-mode="client" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5m9-5v5M4 10h16m-12 5 2.5 2.5L16 12"/></svg></span><span class="role-copy"><strong>Cliente</strong><small>Agendar um horário</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
-   <button class="dock-role" data-mode="admin" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16M7 3v5m10-5v5M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M7 13h3m4 0h3m-10 4h3m4 0h3"/></svg></span><span class="role-copy"><strong>Administrador</strong><small>Agenda e caixa</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
-   <button class="dock-role" data-mode="owner" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 3.5 7v5c0 4.5 3.5 7.5 8.5 9 5-1.5 8.5-4.5 8.5-9V7L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span><span class="role-copy"><strong>Dono / Dev</strong><small>Gestão do sistema</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
-  </nav>
  </section>
- <section class="cinema-auth" id="auth-panel" aria-labelledby="auth-title" hidden>
+ <footer class="experience-footer"><a class="experience-brand" href="#inicio"><span class="exp-seal"><img src="assets/jc-hero.webp" alt=""></span><span>JARDEL<b>CABELOS</b></span></a><a id="landing-local" href="/" hidden>Agenda local ↗</a><span id="connection-status" role="status">Verificando conexão…</span></footer>
+ <dialog class="cinema-auth experience-auth" id="auth-panel" aria-labelledby="auth-title" hidden>
   <div class="auth-edge" aria-hidden="true"></div>
-  <button id="back-roles" class="back-roles" type="button"><span aria-hidden="true">←</span> Trocar perfil</button>
-  <div class="auth-heading">
-   <span class="auth-role-label" id="profile-label"></span>
-   <h2 id="auth-title"></h2>
-   <p id="auth-subtitle"></p>
-  </div>
-  <div id="access-form-wrap"></div>
-  <p id="access-notice" class="cinema-notice" role="status" aria-live="polite" hidden></p>
-  <a id="local-back" class="local-link-cinema" href="/" hidden>Voltar à agenda local <span aria-hidden="true">↗</span></a>
- </section>
- <footer class="cinema-footer"><span>Jardel Cabelos</span><a id="landing-local" href="/" hidden>Agenda local <span aria-hidden="true">↗</span></a><span id="connection-status" role="status">Verificando conexão…</span></footer>
- <div class="opening-matte" aria-hidden="true"></div>
- <div class="opening-line" aria-hidden="true"></div>
- <div class="opening-flare" aria-hidden="true"></div>
+  <div class="experience-auth-top"><button class="back-roles" id="back-roles" type="button">← Voltar</button><span class="auth-brand-mark"><img src="assets/jc-hero.webp" alt="Jardel Cabelos"></span></div>
+  <div class="auth-heading"><span class="auth-role-label" id="profile-label"></span><h2 id="auth-title"></h2><p id="auth-subtitle"></p></div>
+  <div id="access-form-wrap"></div><p id="access-notice" class="cinema-notice" role="status" aria-live="polite" hidden></p>
+  <a id="local-back" class="local-link-cinema" href="/" hidden>Voltar à agenda local ↗</a>
+ </dialog>
 </main>
-<script type="module" src="motion-login.js?v=cinema2"></script>
-<script type="module" src="access.js?v=cinema2"></script>
+<script type="module" src="motion-login.js?v=experience1"></script>
+<script type="module" src="access.js?v=experience1"></script>
 </body>
 </html>
