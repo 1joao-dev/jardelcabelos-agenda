@@ -20,10 +20,10 @@ const auth=(path,body,token,method='POST')=>sup('/auth/v1/'+path,{method,body,to
 const rpc=(name,body,token)=>sup('/rest/v1/rpc/'+name,{method:'POST',body,token});
 const cleanEmail=v=>typeof v==='string'?v.trim().toLowerCase():'';
 const validEmail=v=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const validPassword=(v,n=12)=>typeof v==='string'&&v.length>=n&&v.length<=128;
+const validPassword=(v,n=8)=>typeof v==='string'&&v.length>=n&&v.length<=128;
 function checkNewPassword(v){
- if(!validPassword(v)||v.trim().length<12||new Set(v.toLowerCase()).size<5||/^(1234567890|abcdefghij|qwertyuiop|jardelcabelos|password|senha)[0-9!@#$%._-]*$/i.test(v))
-  fail(400,'Use pelo menos 12 caracteres e evite sequências ou repetições.');
+ if(!validPassword(v)||[...v].length<8||!/\p{Lu}/u.test(v)||!/[0-9]/.test(v)||!/[\p{P}\p{S}]/u.test(v))
+  fail(400,'Use pelo menos 8 caracteres, uma letra maiúscula, um número e um símbolo.');
 }
 const staff=role=>role==='owner'||role==='admin';
 function origin(req){return 'https://'+req.headers.host}

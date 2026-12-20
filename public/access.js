@@ -14,12 +14,36 @@ function show(msg,error=false){notice.hidden=!msg;notice.textContent=msg||'';not
 function heading(){
  const role=roles[mode];$('#profile-label').textContent=role.label;
  $('#auth-title').textContent=screen==='signup'?'Crie seu acesso.':screen==='recover'?'Recupere seu acesso.':screen==='reset'?'Uma nova senha.':role.title;
- $('#auth-subtitle').textContent=screen==='signup'?'Preencha seus dados para começar.':screen==='recover'?'Informe o e-mail da sua conta.':screen==='reset'?'Digite uma nova senha com pelo menos 12 caracteres.':role.subtitle;
+ $('#auth-subtitle').textContent=screen==='signup'?'Preencha seus dados para começar.':screen==='recover'?'Informe o e-mail da sua conta.':screen==='reset'?'Escolha sua nova senha.':role.subtitle;
 }
+function passwordField(fresh,reset){
+ return `<div style="position:relative">
+ <label for="jc-password">${reset?'Nova senha':'Senha'}</label>
+ <div style="position:relative;margin-top:6px">
+ <input id="jc-password" name="password" type="password" autocomplete="${fresh?'new-password':'current-password'}" required minlength="${fresh?8:1}" maxlength="128" placeholder="Digite sua senha" style="padding-right:84px" ${fresh?'aria-describedby="password-help"':''}>
+ <button type="button" data-visibility aria-controls="jc-password" aria-label="Mostrar senha" style="position:absolute;right:4px;top:0;height:100%;padding:0 10px;background:transparent;border:0;color:#efcf91;cursor:pointer;font-size:13px;font-weight:600">Mostrar</button>
+ </div>
+ ${fresh?'<small id="password-help" style="display:block;color:#d5ddcd;margin-top:6px;line-height:1.4">Use pelo menos 8 caracteres, uma letra maiúscula, um número e um símbolo.</small>':''}</div>`;
+}
+function hidePassword(){
+ const input=wrap.querySelector('#jc-password');
+ if(input?.type==='text')wrap.querySelector('[data-visibility]').click();
+}
+wrap.addEventListener('pointerdown',e=>{if(e.target.closest('[data-visibility]'))e.preventDefault()});
+wrap.addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-visibility]');
+ if(!toggle)return;
+ const input=wrap.querySelector('#jc-password');
+ const show=input.type==='password';
+ input.type=show?'text':'password';
+ toggle.textContent=show?'Ocultar':'Mostrar';
+ toggle.setAttribute('aria-label',toggle.textContent+' senha');
+});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePassword()});
 function form(){
  heading();
  const signup=screen==='signup',recover=screen==='recover',newPass=screen==='reset';
- wrap.innerHTML=`<form class="auth-form-cinema" id="auth-form">${signup?'<label>Nome completo<input name="name" autocomplete="name" required maxlength="100"></label><label>Telefone (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>':''}${!newPass?'<label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="seu@email.com"></label>':''}${!recover?'<label>'+(newPass?'Nova senha':'Senha')+'<input name="password" type="password" autocomplete="'+(signup||newPass?'new-password':'current-password')+'" required minlength="'+(signup||newPass?'12':'1')+'" maxlength="128" placeholder="'+(signup||newPass?'Mínimo de 12 caracteres':'Digite sua senha')+'"></label>':''}<button type="submit" class="cinema-submit" ${configured?'':'disabled'}>${newPass?'Salvar nova senha':recover?'Enviar link de recuperação':signup?(mode==='client'?'Criar minha conta':'Criar meu acesso'):'Entrar'} <span aria-hidden="true">↗</span></button><div class="cinema-form-links">${screen==='login'?(mode==='client'?'<button type="button" data-screen="signup">Criar conta de cliente</button>':'<button type="button" data-screen="signup">Primeiro acesso</button>')+'<button type="button" data-screen="recover">Esqueci a senha</button>':'<button type="button" data-screen="login">Voltar ao login</button>'}</div>${mode!=='client'&&screen==='login'?'<p class="cinema-permissions">As permissões são definidas pelo sistema, não pelo perfil escolhido.</p>':''}</form>`;
+ wrap.innerHTML=`<form class="auth-form-cinema" id="auth-form">${signup?'<label>Nome completo<input name="name" autocomplete="name" required maxlength="100"></label><label>Telefone (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>':''}${!newPass?'<label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="seu@email.com"></label>':''}${recover?"":passwordField(signup||newPass,newPass)}<button type="submit" class="cinema-submit" ${configured?'':'disabled'}>${newPass?'Salvar nova senha':recover?'Enviar link de recuperação':signup?(mode==='client'?'Criar minha conta':'Criar meu acesso'):'Entrar'} <span aria-hidden="true">↗</span></button><div class="cinema-form-links">${screen==='login'?(mode==='client'?'<button type="button" data-screen="signup">Criar conta de cliente</button>':'<button type="button" data-screen="signup">Primeiro acesso</button>')+'<button type="button" data-screen="recover">Esqueci a senha</button>':'<button type="button" data-screen="login">Voltar ao login</button>'}</div>${mode!=='client'&&screen==='login'?'<p class="cinema-permissions">As permissões são definidas pelo sistema, não pelo perfil escolhido.</p>':''}</form>`;
 }
 function chooseRole(role,next='login',trigger=null){
  if(busy||!roles[role])return;
@@ -40,7 +64,7 @@ function finishClose(){
 }
 function home(){
  if(busy||!panel.open)return;
- clearTimeout(exitTimer);recoveryToken='';screen='login';
+ hidePassword();clearTimeout(exitTimer);recoveryToken='';screen='login';
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishClose();return}
  panel.classList.add('exiting');
  exitTimer=setTimeout(finishClose,310);
@@ -61,7 +85,7 @@ wrap.addEventListener('click',e=>{
 wrap.addEventListener('submit',async e=>{
  e.preventDefault();if(busy||!configured)return;
  const f=e.target;if(!f.reportValidity())return;
- busy=true;const b=f.querySelector('button[type=submit]'),original=b.innerHTML;
+ hidePassword();busy=true;const b=f.querySelector('button[type=submit]'),original=b.innerHTML;
  const fields=Object.fromEntries(new FormData(f));b.disabled=true;b.textContent='Aguarde…';f.setAttribute('aria-busy','true');show('');
  try{
   const action=screen==='signup'?'signup':screen==='recover'?'recover':screen==='reset'?'reset':'login';
