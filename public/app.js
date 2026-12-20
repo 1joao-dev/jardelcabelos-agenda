@@ -1,3 +1,4 @@
+import {api,go} from './studio-api.js';
 import {mountSculpture} from './sculpture.js?v=studio2';
 import {STORE,STATUSES,PAYMENTS,seed,uid,money,dateKey,fromDate,shiftDate,isDate,shortDate,longDate,timeEnd,asCents,checkAppointment,checkBackup,totals,periodRange,makeDemo} from './core.js';
 
@@ -30,13 +31,22 @@ const icon=n=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const btn=(label,action,ico='plus',classes='primary',attrs='')=>'<button type="button" class="'+classes+'" data-action="'+action+'" '+attrs+'>'+icon(ico)+'<span>'+label+'</span></button>';
 const icbtn=(label,action,ico,attrs='')=>'<button type="button" class="icon-button" data-action="'+action+'" aria-label="'+label+'" title="'+label+'" '+attrs+'>'+icon(ico)+'</button>';
 const navs=[['home','Visão geral','home'],['agenda','Agenda','calendar'],['clients','Clientes','users'],['finance','Financeiro','wallet'],['services','Serviços','scissors']];
-let storageError=false, initialWarning='';
+let storageError=false, initialWarning='',cloud=null,revision=0,cloudHours=null,saving=false;
 let realDb=seed();
 try{const saved=localStorage.getItem(STORE);if(saved)realDb=checkBackup(JSON.parse(saved));}catch(e){storageError=true;initialWarning='Não foi possível ler os dados locais. Não sobrescreva os dados existentes: restaure um backup em Configurações.';}
+const localDb=realDb;
 let db=realDb,demo=false,view='home',selected=dateKey(),period='day',statusFilter='all',query='',toastTimer,modalFocus=null;
 const getClient=id=>db.clients.find(c=>c.id===id);
-function save(next,{restore=false}={}){
+async function save(next,{restore=false}={}){
  if(demo){db=next;return true;}
+ if(cloud){
+  if(saving){toast('Aguarde a conclusão da operação.',true);return false}
+  saving=true;
+  try{const result=await api('staff-save',{data:next,revision});revision=result.revision;db=realDb=next;return true}
+  catch(e){toast(e.message,true);if(e.status===409){try{await loadCloud();close();render()}catch{}}if(e.status===401||e.status===403)go('/entrar.html');return false}
+  finally{saving=false}
+ }
+
  if(storageError&&!restore){toast('Armazenamento indisponível. Restaure um backup ou revise as permissões.',true);return false}
  try{localStorage.setItem(STORE,JSON.stringify(next));db=realDb=next;storageError=false;return true}catch(e){toast('Não foi possível salvar neste navegador. Libere espaço e tente novamente.',true);return false}
 }
@@ -115,11 +125,24 @@ function apptForm(a=null,clientId='',complete=false,date=selected){const status=
 function clientForm(c=null){modal(c?'Editar cliente':'Novo cliente','<form data-form="client" data-id="'+esc(c?.id||'')+'"><div class="form-error" hidden></div><div class="field-grid">'+input('Nome completo','name','text',c?.name,'required maxlength="100"')+input('Telefone','phone','tel',c?.phone,'maxlength="40"')+'<label class="wide">Observações<textarea name="note" rows="3" maxlength="500">'+esc(c?.note||'')+'</textarea></label></div>'+formFooter('Salvar cliente')+'</form>')}
 function serviceForm(s=null){modal(s?'Editar serviço':'Novo serviço','<form data-form="service" data-id="'+esc(s?.id||'')+'"><div class="form-error" hidden></div><div class="field-grid">'+input('Nome do serviço','name','text',s?.name,'maxlength="100" required')+input('Duração (minutos)','duration','number',s?.duration||30,'min="5" max="480" step="1" required')+input('Preço padrão (R$)','price','number',s?.cents!=null?(s.cents/100).toFixed(2):'','min="0" max="1000000" step="0.01"')+'</div>'+formFooter('Salvar serviço',s?'delete-service':'',s?.id)+'</form>')}
 function expenseForm(e=null){modal(e?'Editar despesa':'Registrar despesa','<form data-form="expense" data-id="'+esc(e?.id||'')+'"><div class="form-error" hidden></div><div class="field-grid">'+input('Descrição','name','text',e?.name,'required maxlength="100"')+input('Data','date','date',e?.date||selected,'required')+input('Valor (R$)','price','number',e?(e.cents/100).toFixed(2):'','min="0.01" max="1000000" step="0.01" required')+'</div>'+formFooter('Salvar despesa',e?'delete-expense':'',e?.id)+'</form>')}
-function backupModal(){modal('Backup e privacidade','<div class="backup-info"><div class="backup-icon">'+icon('shield')+'</div><h3>Seus dados ficam neste dispositivo</h3><p>Não há conta ou sincronização na nuvem. Qualquer pessoa com acesso a este perfil do navegador pode ver os registros. Faça backups regularmente e guarde o arquivo em local seguro.</p></div><div class="backup-options">'+btn('Exportar backup JSON','export','download','secondary')+btn('Importar backup JSON','import','upload','secondary')+btn('Experimentar modo demonstração','demo','sparkles','secondary')+'</div><p class="help">Importar um backup substitui todos os registros locais. A demonstração é separada dos dados reais.</p>')}
+async function loadCloud(){const data=await api('staff-load');db=realDb=checkBackup(data.data);revision=data.revision;cloudHours=data.hours;}
+function hoursModal(){
+ const h=cloudHours||{enabled:false,days:[1,2,3,4,5,6],open:540,close:1080};
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ modal('Agendamento online','<form data-form="hours"><div class="form-error" hidden></div><p class="help">Defina os dias e horários disponíveis para clientes. Serviços precisam ter preço cadastrado.</p><div class="field-grid">'+input('Abre às','open','time',fmt(h.open),'required')+input('Fecha às','close','time',fmt(h.close),'required')+'<div class="wide days-settings">'+['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map((d,i)=>'<label><input type="checkbox" name="days" value="'+i+'" '+(h.days.includes(i)?'checked':'')+'>'+d+'</label>').join('')+'</div><label class="wide toggle-line"><input type="checkbox" name="enabled" '+(h.enabled?'checked':'')+'> Liberar agendamentos online</label></div>'+formFooter('Salvar horários')+'</form>');
+}
+async function ownerModal(){
+ if(cloud?.role!=='owner')return;
+ try{const members=await api('owner-list');modal('Gerenciar acessos','<p class="help">O dono pode autorizar administradores pelo e-mail. Cada pessoa cria a própria senha e confirma o e-mail.</p><div class="staff-list">'+members.map(m=>'<div class="staff-member"><div><strong>'+esc(m.email)+'</strong><small>'+(m.role==='owner'?'Dono / developer':'Administrador')+'</small></div>'+(m.role==='admin'?btn('Revogar','revoke-admin','x','danger small','data-email="'+esc(m.email)+'"'):'')+'</div>').join('')+'</div><form data-form="owner"><div class="form-error" hidden></div><div class="field-grid">'+input('E-mail do administrador','email','email','','required maxlength="254"')+'</div>'+formFooter('Autorizar administrador')+'</form>')}catch(e){toast(e.message,true)}
+}
+function backupModal(){
+ if(!cloud){modal('Backup e privacidade','<div class="backup-info"><div class="backup-icon">'+icon('shield')+'</div><h3>Seus dados ficam neste dispositivo</h3><p>O acesso online ainda não foi ativado. Faça backups enquanto usa o modo local.</p></div><div class="backup-options">'+btn('Exportar backup JSON','export','download','secondary')+btn('Importar backup JSON','import','upload','secondary')+btn('Experimentar modo demonstração','demo','sparkles','secondary')+'<a class="login-link" href="entrar.html">Conhecer a tela de login</a></div>');return}
+ modal('Conta e configurações','<div class="backup-info"><div class="backup-icon">'+icon('shield')+'</div><h3>'+esc(cloud.name||cloud.email)+'</h3><p>'+esc(cloud.email)+' · '+(cloud.role==='owner'?'Dono / desenvolvedor':'Administrador')+'</p><p>Agenda compartilhada e armazenada na nuvem.</p></div><div class="backup-options">'+btn('Horário de funcionamento','hours','calendar','secondary')+(cloud.role==='owner'?btn('Gerenciar acessos','owner','users','secondary'):'')+btn('Exportar backup JSON','export','download','secondary')+(cloud.role==='owner'?btn('Importar backup JSON','import','upload','secondary'):'')+(cloud.role==='owner'&&(localDb.clients.length||localDb.appointments.length||localDb.expenses.length)&&!realDb.clients.length&&!realDb.appointments.length&&!realDb.expenses.length&&!demo?btn('Migrar dados deste navegador','migrate','upload','secondary'):'')+btn('Experimentar modo demonstração','demo','sparkles','secondary')+btn('Sair da conta','logout','x','danger')+'</div>');
+}
 function fileDownload(content,name,type){let url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function csv(){const[s,e]=periodRange(selected,period),t=totals(db,s,e);const cell=v=>{let str=String(v??'');if(/^[=+\-@\t\r]/.test(str))str="'"+str;return '"'+str.replaceAll('"','""')+'"'};const rows=[['Tipo','Data','Cliente/Descrição','Serviço','Forma','Valor (R$)'],...t.receipts.map(a=>['Receita',a.paidDate,getClient(a.clientId)?.name,a.service,a.payment,(a.cents/100).toFixed(2).replace('.',',')]),...db.expenses.filter(x=>x.date>=s&&x.date<=e).map(x=>['Despesa',x.date,x.name,'','',(x.cents/100).toFixed(2).replace('.',',')])];fileDownload('\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\r\n'),'jardel-financeiro-'+s+'-'+e+'.csv','text/csv;charset=utf-8');toast('Relatório exportado.')}
-function removeItem(kind,id){const key={appt:'appointments',service:'services',expense:'expenses'}[kind];if(!confirm('Excluir este registro? Esta ação não pode ser desfeita.'))return;const next=structuredClone(db);next[key]=next[key].filter(x=>x.id!==id);if(save(next)){close();render();toast('Registro excluído.')}}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;switch(a){
+async function removeItem(kind,id){const key={appt:'appointments',service:'services',expense:'expenses'}[kind];if(!confirm('Excluir este registro? Esta ação não pode ser desfeita.'))return;const next=structuredClone(db);next[key]=next[key].filter(x=>x.id!==id);if(await save(next)){close();render();toast('Registro excluído.')}}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id;switch(a){
  case 'navigate':navigateTo(b.dataset.view);break;
  case 'prev':case 'next':{let step=a==='prev'?-1:1;if(view==='finance'&&period==='week')selected=shiftDate(selected,step*7);else if(view==='finance'&&period==='month'){let d=fromDate(selected);selected=dateKey(new Date(d.getFullYear(),d.getMonth()+step,1));}else selected=shiftDate(selected,step);render();break}
  case 'today':selected=dateKey();render();break;
@@ -140,25 +163,48 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action]');
  case 'delete-appt':removeItem('appt',id);break;case 'delete-service':removeItem('service',id);break;case 'delete-expense':removeItem('expense',id);break;
  case 'close':close();break;
  case 'backup':backupModal();break;
+ case 'hours':if(cloud)hoursModal();break;
+ case 'owner':if(cloud?.role==='owner')await ownerModal();break;
+ case 'revoke-admin':if(cloud?.role==='owner'&&confirm('Revogar o acesso administrativo de '+b.dataset.email+'?')){try{await api('owner-admin',{email:b.dataset.email,enabled:false});await ownerModal();toast('Acesso revogado.')}catch(e){toast(e.message,true)}}break;
+ case 'migrate':if(cloud?.role==='owner'&&!demo&&!realDb.clients.length&&!realDb.appointments.length&&!realDb.expenses.length&&confirm('Copiar os dados locais para o banco online? O original será mantido neste navegador.')){if(await save(checkBackup(structuredClone(localDb)))){close();render();toast('Dados migrados para a nuvem.')}}break;
+ case 'logout':try{await api('logout');go('/entrar.html')}catch(e){toast(e.message,true)}break;
  case 'demo':close();demo=!demo;db=demo?makeDemo(dateKey()):realDb;view='home';selected=dateKey();render();toast(demo?'Demonstração iniciada. Nenhum dado real foi alterado.':'Demonstração encerrada.');break;
  case 'export':if(demo){toast('Saia da demonstração para exportar seus dados reais.',true);break}if(storageError){try{const raw=localStorage.getItem(STORE);if(raw){fileDownload(raw,'jardel-backup-recuperacao.json','application/json');break}}catch{}}fileDownload(JSON.stringify(db,null,2),'jardel-backup-'+dateKey()+'.json','application/json');toast('Backup exportado.');break;
- case 'import':if(demo){toast('Saia da demonstração antes de importar.',true);break}$('#import-file').click();break;
+ case 'import':if(cloud&&cloud.role!=='owner'){toast('Somente o dono pode restaurar backups.',true);break}if(demo){toast('Saia da demonstração antes de importar.',true);break}$('#import-file').click();break;
  case 'csv':csv();break;
  }});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='selected-date'&&isDate(t.value)){selected=t.value;render()}if(t.id==='client-select')$('#new-client-fields').hidden=!!t.value;if(t.id==='status-select')$('#payment-fields').hidden=t.value!=='completed';if(t.id==='service-select'){const s=db.services.find(x=>x.name===t.value);$('#custom-service').hidden=t.value!=='__custom';if(s){const f=t.form;f.elements.duration.value=s.duration;f.elements.price.value=s.cents==null?'':(s.cents/100).toFixed(2)}}});
 document.addEventListener('input',e=>{if(e.target.id==='client-search'){query=e.target.value;const pos=e.target.selectionStart;$('#main').innerHTML=clientsView();const n=$('#client-search');n.focus();n.setSelectionRange(pos,pos)}});
-document.addEventListener('submit',e=>{const f=e.target;if(!f.matches('form[data-form]'))return;e.preventDefault();let data=Object.fromEntries(new FormData(f)),id=f.dataset.id||uid(),next=structuredClone(db);const error=m=>{let el=f.querySelector('.form-error');el.textContent=m;el.hidden=false;el.scrollIntoView({block:'nearest'});};const put=(k,obj)=>{next[k]=[...next[k].filter(x=>x.id!==id),obj]};
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.matches('form[data-form]'))return;e.preventDefault();let data=Object.fromEntries(new FormData(f)),id=f.dataset.id||uid(),next=structuredClone(db);const error=m=>{let el=f.querySelector('.form-error');el.textContent=m;el.hidden=false;el.scrollIntoView({block:'nearest'});};const put=(k,obj)=>{next[k]=[...next[k].filter(x=>x.id!==id),obj]};
  try{switch(f.dataset.form){
- case 'appointment':{let clientId=data.clientId;if(!clientId){let name=data.clientName.trim();if(!name)return error('Informe o nome do cliente.');clientId=uid();next.clients.push({id:clientId,name,phone:data.phone.trim(),note:''})}let cents=asCents(data.price);if(cents===null)return error('Informe um valor válido.');const ap={id,clientId,service:data.service==='__custom'?data.customService.trim():data.service,date:data.date,time:data.time,duration:Number(data.duration),cents,status:data.status,payment:data.status==='completed'?data.payment:'',paidDate:data.status==='completed'?data.paidDate:'',note:data.note.trim()};const msg=checkAppointment(ap,next);if(msg)return error(msg);put('appointments',ap);checkBackup(next);if(save(next)){selected=ap.date;close();view='agenda';render();toast(ap.status==='completed'?'Recebimento registrado.':'Atendimento salvo.')}return;}
+ case 'hours':{if(!cloud||demo)return error('Saia da demonstração para configurar horários.');const mins=v=>Number(v.split(':')[0])*60+Number(v.split(':')[1]);const updated=await api('staff-settings',{days:new FormData(f).getAll('days').map(Number),open:mins(data.open),close:mins(data.close),enabled:data.enabled==='on'});db=realDb=checkBackup(updated.data);revision=updated.revision;cloudHours=updated.hours;close();render();toast('Horários atualizados.');return}
+ case 'owner':{if(cloud?.role!=='owner')return error('Acesso restrito.');await api('owner-admin',{email:data.email,enabled:true});await ownerModal();toast('Administrador autorizado.');return}
+ case 'appointment':{let clientId=data.clientId;if(!clientId){let name=data.clientName.trim();if(!name)return error('Informe o nome do cliente.');clientId=uid();next.clients.push({id:clientId,name,phone:data.phone.trim(),note:''})}let cents=asCents(data.price);if(cents===null)return error('Informe um valor válido.');const ap={id,clientId,service:data.service==='__custom'?data.customService.trim():data.service,date:data.date,time:data.time,duration:Number(data.duration),cents,status:data.status,payment:data.status==='completed'?data.payment:'',paidDate:data.status==='completed'?data.paidDate:'',note:data.note.trim()};const msg=checkAppointment(ap,next);if(msg)return error(msg);put('appointments',ap);checkBackup(next);if(await save(next)){selected=ap.date;close();view='agenda';render();toast(ap.status==='completed'?'Recebimento registrado.':'Atendimento salvo.')}return;}
  case 'client':{const name=data.name.trim();if(!name)return error('Informe o nome.');put('clients',{id,name,phone:data.phone.trim(),note:data.note.trim()});break}
  case 'service':{const name=data.name.trim(),duration=Number(data.duration),cents=data.price===''?null:asCents(data.price);if(!name||!Number.isInteger(duration)||duration<5||duration>480||(data.price!==''&&cents===null))return error('Revise os dados do serviço.');if(next.services.some(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase()))return error('Já existe um serviço com esse nome.');put('services',{id,name,duration,cents});break}
  case 'expense':{const cents=asCents(data.price),name=data.name.trim();if(!name||!isDate(data.date)||cents===null||cents<=0)return error('Informe uma despesa válida.');put('expenses',{id,name,date:data.date,cents});break}
- }checkBackup(next);if(save(next)){close();render();toast('Registro salvo.')}}catch(ex){error(ex.message||'Não foi possível salvar.')}
+ }checkBackup(next);if(await save(next)){close();render();toast('Registro salvo.')}}catch(ex){error(ex.message||'Não foi possível salvar.')}
 });
-$('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>20*1024*1024)return toast('Arquivo muito grande.',true);try{const imported=checkBackup(JSON.parse(await file.text())); if(!confirm('Substituir todos os dados locais pelo backup selecionado?'))return;if(save(imported,{restore:true})){close();render();toast('Backup restaurado.')}}catch(err){toast('Não foi possível restaurar: '+err.message,true)}});
+$('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>20*1024*1024)return toast('Arquivo muito grande.',true);try{const imported=checkBackup(JSON.parse(await file.text())); if(cloud&&cloud.role!=='owner')return toast('Somente o dono pode restaurar backups.',true);if(!confirm(cloud?'Substituir TODOS os dados da agenda online pelo backup selecionado?':'Substituir todos os dados locais pelo backup selecionado?'))return;if(await save(imported,{restore:true})){close();render();toast('Backup restaurado.')}}catch(err){toast('Não foi possível restaurar: '+err.message,true)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Tab'&&!$('#dialog-shell').hidden){const focus=[...$('.dialog').querySelectorAll('button,input,select,textarea')].filter(x=>!x.disabled&&x.getClientRects().length);if(focus.length){const first=focus[0],last=focus.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}});
-window.addEventListener('storage',e=>{if(e.key===STORE&&!demo){try{realDb=db=e.newValue?checkBackup(JSON.parse(e.newValue)):seed();render();toast('Dados atualizados em outra aba.')}catch{toast('Não foi possível sincronizar esta aba.',true)}}});
-render();
-if(initialWarning)toast(initialWarning,true);
-const splash=$('#splash');let seen=false;try{seen=sessionStorage.getItem('jc-studio-intro')==='1';sessionStorage.setItem('jc-studio-intro','1')}catch{}
-if(seen||reduced.matches)splash.remove();else setTimeout(()=>{splash.classList.add('leaving');setTimeout(()=>splash.remove(),450)},650);
+window.addEventListener('storage',e=>{if(e.key===STORE&&!demo&&!cloud){try{realDb=db=e.newValue?checkBackup(JSON.parse(e.newValue)):seed();render();toast('Dados atualizados em outra aba.')}catch{toast('Não foi possível sincronizar esta aba.',true)}}});
+async function boot(){
+ const splash=$('#splash');
+ try{
+  let session;
+  try{session=await api('session')}catch(e){if(location.hostname==='localhost'||location.hostname==='127.0.0.1')session={configured:false};else throw e}
+  if(session.configured){
+   if(!session.role){location.replace('/entrar.html');return}
+   if(session.role==='client'){location.replace('/cliente.html');return}
+   if(!['admin','owner'].includes(session.role))throw Error('Acesso inválido.');
+   cloud=session;await loadCloud();storageError=false;initialWarning='';
+   $('#role-label').textContent=session.role==='owner'?'Dono / Dev':'Administrador';$('#role-label').hidden=false;$('#login-link').hidden=true;$('#sync-label').textContent='Agenda online';
+  }
+  $('#app').hidden=false;render();
+  if(initialWarning)toast(initialWarning,true);
+  let seen=false;try{seen=sessionStorage.getItem('jc-account-intro')==='1';sessionStorage.setItem('jc-account-intro','1')}catch{}
+  if(seen||reduced.matches)splash.remove();else setTimeout(()=>{splash.classList.add('leaving');setTimeout(()=>splash.remove(),450)},650);
+  if(cloud)setInterval(async()=>{if(document.hidden||demo||saving||!$('#dialog-shell').hidden)return;try{const r=await api('staff-load');if(r.revision!==revision){db=realDb=checkBackup(r.data);revision=r.revision;cloudHours=r.hours;render()}}catch(e){if(e.status===401||e.status===403)location.replace('/entrar.html')}},25000);
+ }catch(e){splash.remove();$('#startup-error').hidden=false}
+}
+boot();
