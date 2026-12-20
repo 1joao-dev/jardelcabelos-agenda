@@ -35,11 +35,12 @@ void main(){
 }`;
 const gold=[.81,.59,.31],champagne=[.95,.79,.53],dark=[.075,.12,.105],black=[.027,.038,.033],chrome=[.72,.75,.72],rubber=[.11,.16,.14],green=[.32,.50,.37];
 // Rounded rectangular cross-section; rings with varying sizes create curved bevels.
-function model(){
+function model(quality=32){
  const data=[];
  const push=(p,n,c,m)=>data.push(...p,...n,...c,m);
  const ring=(p,i,N)=>{const a=i/N*Math.PI*2,co=Math.cos(a),si=Math.sin(a);return [p[3]+Math.sign(co)*Math.pow(Math.abs(co),.30)*p[1],p[0],p[4]+Math.sign(si)*Math.pow(Math.abs(si),.30)*p[2]]};
  const part=(profiles,color,metal,N=32)=>{
+  N=Math.min(N,quality);
   const normal=(i,N,dy=0)=>{const a=i/N*Math.PI*2,l=Math.hypot(Math.cos(a),dy,Math.sin(a));return [Math.cos(a)/l,dy/l,Math.sin(a)/l]};
   for(let j=0;j<profiles.length-1;j++){
    const p=profiles[j],q=profiles[j+1],dy=Math.max(-2,Math.min(2,(p[1]-q[1]+p[2]-q[2])/Math.max(.01,(q[0]-p[0])*2)));
@@ -75,13 +76,65 @@ const rotation=(x,y,z)=>{
  const a=Math.cos(x),b=Math.sin(x),c=Math.cos(y),d=Math.sin(y),e=Math.cos(z),f=Math.sin(z);
  return new Float32Array([c*e,c*f,-d,b*d*e-a*f,b*d*f+a*e,b*c,a*d*e+b*f,a*d*f-b*e,a*c]);
 };
+// Software projection: the exact same volumetric mesh, even when GPU rendering is disabled.
+function mountSoftware(oldCanvas){
+ const canvas=oldCanvas.cloneNode(false);oldCanvas.replaceWith(canvas);
+ const parent=canvas.parentElement,ctx=canvas.getContext('2d',{alpha:true});
+ if(!ctx)return ()=>{};
+ const mesh=model(12),motion=matchMedia('(prefers-reduced-motion: reduce)'),faces=[];
+ for(let i=0;i<mesh.length;i+=30){
+  const v=(j)=>Array.from(mesh.subarray(i+j*10,i+j*10+3));
+  const n=[(mesh[i+3]+mesh[i+13]+mesh[i+23])/3,(mesh[i+4]+mesh[i+14]+mesh[i+24])/3,(mesh[i+5]+mesh[i+15]+mesh[i+25])/3];
+  faces.push({a:v(0),b:v(1),c:v(2),n,color:Array.from(mesh.subarray(i+6,i+9)),metal:mesh[i+9]});
+ }
+ const transform=(r,v)=>[r[0]*v[0]+r[3]*v[1]+r[6]*v[2],r[1]*v[0]+r[4]*v[1]+r[7]*v[2],r[2]*v[0]+r[5]*v[1]+r[8]*v[2]];
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+ let frame=0,stopped=false,visible=true,last=0,ready=false,px=0,py=0,rx=0,ry=0,start=performance.now();
+ const pointer=e=>{if(e.pointerType==='touch'||motion.matches)return;const r=parent.getBoundingClientRect();px=Math.max(-.6,Math.min(.6,(e.clientX-r.left)/r.width-.5));py=Math.max(-.6,Math.min(.6,(e.clientY-r.top)/r.height-.5))};
+ const leave=()=>{px=py=0};
+ const stage=parent.parentElement;
+ stage.addEventListener('pointermove',pointer);stage.addEventListener('pointerleave',leave);
+ function draw(now){
+  frame=0;if(stopped)return;
+  const r=canvas.getBoundingClientRect();
+  if(visible&&r.width&&r.height&&(now-last>38||!ready||motion.matches)){
+   last=now;const ratio=Math.min(devicePixelRatio||1,1.3,680/Math.max(r.width,r.height)),w=Math.max(1,Math.round(r.width*ratio)),h=Math.max(1,Math.round(r.height*ratio));
+   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+   ctx.clearRect(0,0,w,h);
+   const t=motion.matches?0:(now-start)/1000;rx+=(px-rx)*.12;ry+=(py-ry)*.12;
+   const rot=rotation(.10+ry*.25,.38+Math.sin(t*.65)*.52+rx*.65,-.44+Math.cos(t*.7)*.075+rx*.08),floating=Math.sin(t*1.35)*.065;
+   const project=v=>{const scale=2.075*h/(6.8-v[2]);return [w/2+v[0]*scale,h/2-(v[1]+floating)*scale]};
+   const rendered=[];
+   for(const f of faces){
+    const n=transform(rot,f.n),len=Math.hypot(...n)||1;n[0]/=len;n[1]/=len;n[2]/=len;
+    if(n[2]<-.12)continue;
+    const a=transform(rot,f.a),b=transform(rot,f.b),c=transform(rot,f.c),depth=(a[2]+b[2]+c[2])/3;
+    const d=Math.max(0,dot(n,[-.46,.65,.60])),fill=Math.max(0,dot(n,[.78,-.26,.56])),rim=Math.max(0,dot(n,[.13,.56,-.82]));
+    const spec=Math.pow(Math.max(0,dot(n,[-.26,.37,.89])),f.metal>.6?32:15),edge=Math.pow(1-Math.max(0,n[2]),3);
+    const col=f.color.map((v,i)=>Math.round(255*Math.pow(Math.min(1,v*(.20+.98*d+.44*fill+.35*rim)+spec*[.72,.64,.48][i]+edge*.07),.82)));
+    rendered.push({a:project(a),b:project(b),c:project(c),depth,color:'rgb('+col.join(',')+')'});
+   }
+   rendered.sort((a,b)=>a.depth-b.depth);
+   for(const f of rendered){ctx.fillStyle=f.color;ctx.strokeStyle=f.color;ctx.lineWidth=.65;ctx.beginPath();ctx.moveTo(...f.a);ctx.lineTo(...f.b);ctx.lineTo(...f.c);ctx.closePath();ctx.fill();ctx.stroke()}
+   if(!ready){ready=true;parent.classList.add('art-ready','art-software')}
+  }
+  if(!motion.matches&&visible&&!document.hidden)frame=requestAnimationFrame(draw);
+ }
+ const wake=()=>{if(!frame&&!stopped&&visible)frame=requestAnimationFrame(draw)};
+ const visibility=()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else wake()};
+ document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',wake);
+ const ro='ResizeObserver'in window?new ResizeObserver(wake):null;ro?.observe(canvas);
+ const io='IntersectionObserver'in window?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){cancelAnimationFrame(frame);frame=0}else wake()}):null;io?.observe(canvas);
+ wake();
+ return ()=>{stopped=true;cancelAnimationFrame(frame);ro?.disconnect();io?.disconnect();stage.removeEventListener('pointermove',pointer);stage.removeEventListener('pointerleave',leave);motion.removeEventListener('change',wake);document.removeEventListener('visibilitychange',visibility)};
+}
 export function mountSculpture(canvas){
  if(!canvas)return ()=>{};
  let gl,program,buffer,frame=0,observer,visible=true,stopped=false,ready=false,cleanupFns=[];
  const parent=canvas.parentElement,motion=matchMedia('(prefers-reduced-motion: reduce)');
  try{
   gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'});
-  if(!gl)return ()=>{};
+  if(!gl)return mountSoftware(canvas);
   function shader(type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){gl.deleteShader(s);throw Error('Shader unavailable')}return s}
   const vs=shader(gl.VERTEX_SHADER,VERTEX),fs=shader(gl.FRAGMENT_SHADER,FRAGMENT);
   program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('3D unavailable');
@@ -110,6 +163,6 @@ export function mountSculpture(canvas){
   if('ResizeObserver'in window){const ro=new ResizeObserver(wake);ro.observe(canvas);cleanupFns.push(()=>ro.disconnect())}
   if('IntersectionObserver'in window){observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){cancelAnimationFrame(frame);frame=0}else wake()});observer.observe(canvas)}
   wake();
- }catch(e){parent.classList.remove('art-ready')}
+ }catch(e){parent.classList.remove('art-ready');return mountSoftware(canvas)}
  return ()=>{stopped=true;cancelAnimationFrame(frame);observer?.disconnect();cleanupFns.forEach(fn=>fn());if(gl){try{if(buffer)gl.deleteBuffer(buffer);if(program)gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}catch{}}};
 }
