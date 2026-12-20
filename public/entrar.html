@@ -1,11 +1,69 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#14271d"><title>Entrar | Jardel Cabelos</title><link rel="stylesheet" href="styles.css?v=contas1"><link rel="stylesheet" href="access.css?v=contas1"></head>
-<body class="access-page">
-<main class="access-layout">
-<section class="access-art" aria-label="Identidade visual Jardel Cabelos"><div class="access-orbit orbit-one"></div><div class="access-orbit orbit-two"></div><div class="access-light"></div><img class="access-logo" src="assets/jc-hero.webp" alt="Logo original Jardel Cabelos, monograma dourado com navalha, tesoura e pente"><div class="access-art-caption"><div>JARDEL CABELOS</div><span>BARBEARIA</span></div></section>
-<section class="access-side"><header class="access-header"><span class="auth-mark"><img src="assets/jc-hero.webp" alt=""></span><strong>Jardel Cabelos</strong></header><div id="access-content" class="access-content" aria-live="polite">
-<div class="access-copy"><h1>Entre no<br>studio<span>.</span></h1><p>Seu próximo horário começa aqui.</p></div>
-<div class="account-switch" role="group" aria-label="Tipo de acesso"><button type="button" data-mode="client" aria-pressed="true">Cliente</button><button type="button" data-mode="admin" aria-pressed="false">Administração</button><button type="button" data-mode="owner" aria-pressed="false">Dono / Dev</button></div>
-<div id="access-form-wrap"></div><p id="access-notice" class="access-notice" hidden></p>
-</div><footer class="access-footer">Jardel Cabelos <span>·</span> Acesso ao studio</footer></section>
-</main><script type="module" src="access.js?v=contas1"></script></body></html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08130e"><meta name="description" content="Entre no Jardel Cabelos e acesse sua agenda.">
+<title>Jardel Cabelos | Acesso</title>
+<link rel="preload" as="image" href="assets/jc-hero.webp">
+<link rel="stylesheet" href="styles.css?v=contas1">
+<link rel="stylesheet" href="access.css?v=contas1">
+<link rel="stylesheet" href="motion-login.css?v=cinema1">
+</head>
+<body class="cinema-page">
+<main id="cinema" class="cinema" data-scene="landing">
+ <div class="cinema-atmosphere" aria-hidden="true">
+  <div class="atmosphere-halo"></div>
+  <div class="atmosphere-floor"></div>
+  <div class="cinema-grain"></div>
+  <canvas id="motion-dust"></canvas>
+  <div class="cinema-vignette"></div>
+ </div>
+ <header class="cinema-top">
+  <button class="cinema-wordmark" data-home type="button" aria-label="Jardel Cabelos, início"><span class="wordmark-seal"><img src="assets/jc-hero.webp" alt=""></span><span>JARDEL<br><b>CABELOS</b></span></button>
+  <button id="replay-intro" type="button" class="motion-control"><span aria-hidden="true">↻</span> Rever abertura</button>
+  <button id="skip-intro" type="button" class="motion-control" hidden>Pular abertura <span aria-hidden="true">→</span></button>
+ </header>
+ <section class="cinema-hero" aria-label="Identidade visual Jardel Cabelos">
+  <div class="hero-camera">
+   <div class="hero-aura" aria-hidden="true"></div>
+   <div class="hero-ring ring-inner" aria-hidden="true"></div><div class="hero-ring ring-outer" aria-hidden="true"></div>
+   <div class="hero-artwork">
+    <img class="hero-identity" src="assets/jc-hero.webp" alt="Marca original Jardel Cabelos, monograma dourado JC com navalha, tesoura e pente" width="1536" height="1024" fetchpriority="high">
+    <div class="artwork-glint" aria-hidden="true"></div>
+   </div>
+   <div class="hero-reflection" aria-hidden="true"></div>
+   <div class="hero-cross-light" aria-hidden="true"></div>
+  </div>
+ </section>
+ <section class="cinema-entry" id="entry">
+  <div class="entry-heading">
+   <h1><span>Jardel</span> <span>Cabelos</span><i>.</i></h1>
+   <p>Escolha seu acesso</p>
+  </div>
+  <nav class="access-dock" aria-label="Escolha seu perfil">
+   <button class="dock-role" data-mode="client" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15" rx="3"/><path d="M7.5 3v5m9-5v5M4 10h16m-12 5 2.5 2.5L16 12"/></svg></span><span class="role-copy"><strong>Cliente</strong><small>Agendar um horário</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
+   <button class="dock-role" data-mode="admin" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h16M7 3v5m10-5v5M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M7 13h3m4 0h3m-10 4h3m4 0h3"/></svg></span><span class="role-copy"><strong>Administrador</strong><small>Agenda e caixa</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
+   <button class="dock-role" data-mode="owner" type="button"><span class="role-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 3.5 7v5c0 4.5 3.5 7.5 8.5 9 5-1.5 8.5-4.5 8.5-9V7L12 3Z"/><path d="m8.5 12 2.3 2.3 4.7-4.7"/></svg></span><span class="role-copy"><strong>Dono / Dev</strong><small>Gestão do sistema</small></span><span class="role-arrow" aria-hidden="true">↗</span></button>
+  </nav>
+ </section>
+ <section class="cinema-auth" id="auth-panel" aria-labelledby="auth-title" hidden>
+  <div class="auth-edge" aria-hidden="true"></div>
+  <button id="back-roles" class="back-roles" type="button"><span aria-hidden="true">←</span> Trocar perfil</button>
+  <div class="auth-heading">
+   <span class="auth-role-label" id="profile-label"></span>
+   <h2 id="auth-title"></h2>
+   <p id="auth-subtitle"></p>
+  </div>
+  <div id="access-form-wrap"></div>
+  <p id="access-notice" class="cinema-notice" role="status" aria-live="polite" hidden></p>
+  <a id="local-back" class="local-link-cinema" href="/" hidden>Voltar à agenda local <span aria-hidden="true">↗</span></a>
+ </section>
+ <footer class="cinema-footer"><span>Jardel Cabelos</span><a id="landing-local" href="/" hidden>Agenda local <span aria-hidden="true">↗</span></a><span id="connection-status" role="status">Verificando conexão…</span></footer>
+ <div class="opening-matte" aria-hidden="true"></div>
+ <div class="opening-line" aria-hidden="true"></div>
+ <div class="opening-flare" aria-hidden="true"></div>
+</main>
+<script type="module" src="motion-login.js?v=cinema1"></script>
+<script type="module" src="access.js?v=cinema1"></script>
+</body>
+</html>
