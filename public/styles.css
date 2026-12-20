@@ -331,3 +331,6 @@ form .field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:
 .receipt-summary{background:#e7eee0;padding:14px 16px;border-radius:12px;margin-bottom:18px}
 .receipt-summary p{font-size:13px;line-height:1.5;margin:4px 0 0}
 @media(max-width:560px){.manual-receipt-row{flex-wrap:wrap}.manual-receipt-action{flex:1 0 100%;justify-content:space-between;padding-left:43px}.manual-receipt-action button{white-space:normal;text-align:center}.appointment-value .status{white-space:normal}}
+
+.finance-heading-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+@media(max-width:560px){.finance-heading-actions{justify-content:stretch;width:100%;}.finance-heading-actions button{flex:1 1 140px;justify-content:center}}
