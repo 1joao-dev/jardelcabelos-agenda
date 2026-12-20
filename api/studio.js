@@ -71,7 +71,8 @@ export default async function handler(req,res){
   let result;
   switch(action){
    case 'staff-load':if(!staff(s.role))fail(403,'Acesso restrito à equipe.');result=await rpc('studio_staff_load',{},s.token);break;
-   case 'staff-save':if(!staff(s.role))fail(403,'Acesso restrito à equipe.');if(!Number.isSafeInteger(b.revision)||JSON.stringify(b.data||{}).length>3000000)fail(400,'Dados inválidos.');try{checkBackup(b.data)}catch(e){fail(400,e.message)}result=await rpc('studio_staff_save',{p_data:b.data,p_revision:b.revision},s.token);break;
+   case 'owner-restore':
+   case 'staff-save':if(action==='owner-restore'&&s.role!=='owner')fail(403,'Somente o dono pode restaurar backups.');if(!staff(s.role))fail(403,'Acesso restrito à equipe.');if(!Number.isSafeInteger(b.revision)||JSON.stringify(b.data||{}).length>3000000)fail(400,'Dados inválidos.');try{checkBackup(b.data)}catch(e){fail(400,e.message)}result=await rpc(action==='owner-restore'?'studio_owner_restore':'studio_staff_save',{p_data:b.data,p_revision:b.revision},s.token);break;
    case 'staff-settings':if(!staff(s.role))fail(403,'Acesso restrito à equipe.');result=await rpc('studio_staff_settings',{p_days:b.days,p_open:b.open,p_close:b.close,p_enabled:b.enabled},s.token);break;
    case 'owner-list':if(s.role!=='owner')fail(403,'Somente o dono pode gerenciar acessos.');result=await rpc('studio_owner_list',{},s.token);break;
    case 'owner-admin':if(s.role!=='owner')fail(403,'Somente o dono pode gerenciar acessos.');if(!validEmail(cleanEmail(b.email))||typeof b.enabled!=='boolean')fail(400,'Informe um e-mail válido.');result=await rpc('studio_owner_admin',{p_email:cleanEmail(b.email),p_enabled:b.enabled},s.token);break;
@@ -85,7 +86,7 @@ export default async function handler(req,res){
  }catch(e){
   let status=e.status||500,message=e instanceof ApiError?e.message:'Falha temporária. Tente novamente.';
   if(e.code==='40001'){status=409;message='A agenda mudou em outro dispositivo. Atualize e tente novamente.'}
-  if(e.code==='P0001'&&['book','cancel','slots','staff-save','staff-settings','owner-admin'].includes(req.body?.action)){status=409;message=e.detail||'Não foi possível concluir.'}
+  if(e.code==='P0001'&&['book','cancel','slots','staff-save','owner-restore','staff-settings','owner-admin'].includes(req.body?.action)){status=409;message=e.detail||'Não foi possível concluir.'}
   if(e.code==='42501'){status=403;message='Você não tem permissão para esta ação.'}
   if(status>=500)message='Serviço temporariamente indisponível. Tente novamente.';
   return res.status(status>=400&&status<=599?status:500).json({error:message});
