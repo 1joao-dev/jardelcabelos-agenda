@@ -46,6 +46,7 @@ function update(){
  const h=innerHeight;
  const heroRect=stage.getBoundingClientRect(),journeyRect=journey.getBoundingClientRect();
  experience.style.setProperty('--scroll',clamp(-heroRect.top/h,0,1).toFixed(3));
+ experience.style.setProperty('--read',clamp(scrollY/Math.max(1,document.documentElement.scrollHeight-h),0,1).toFixed(4));
  journey.style.setProperty('--journey',clamp((h-journeyRect.top)/(h+journeyRect.height),0,1).toFixed(3));
  if(Math.abs(targetX-x)+Math.abs(targetY-y)>.003)requestTick();
 }
