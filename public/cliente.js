@@ -1,3 +1,4 @@
+import {arrive} from './jc-cut.js?v=1';
 import {api,go} from './studio-api.js';
 import {money,dateKey,shiftDate,shortDate} from './core.js?v=finance2';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -8,4 +9,4 @@ async function refresh(){const r=await api('customer');services=r.services;booki
 root.addEventListener('click',async e=>{if(busy)return;const b=e.target.closest('button');if(!b)return;if(b.dataset.service){service=services.find(s=>s.id===b.dataset.service);notice='';await getSlots()}else if(b.dataset.time){time=b.dataset.time;render()}else if(b.id==='book'&&service&&time){busy=true;render();try{await api('book',{serviceId:service.id,date:day,time});notice='Agendamento confirmado!';time='';await refresh();await getSlots()}catch(err){notice=err.message;await getSlots()}finally{busy=false;render()}}else if(b.dataset.cancel&&confirm('Cancelar este agendamento?')){busy=true;try{await api('cancel',{id:b.dataset.cancel});notice='Agendamento cancelado.';await refresh();await getSlots()}catch(err){notice=err.message}finally{busy=false;render()}}});
 root.addEventListener('change',e=>{if(e.target.id==='book-date'&&!busy){day=e.target.value;notice='';getSlots()}});
 document.querySelector('#logout').addEventListener('click',async()=>{try{await api('logout');go('/entrar.html')}catch(e){alert(e.message)}});
-try{const s=await api('session');if(s.role!=='client'){go(s.role?'/':'/entrar.html')}else await refresh()}catch(e){root.textContent=e.message}
+try{const s=await api('session');if(s.role!=='client'){go(s.role?'/':'/entrar.html')}else {await refresh();arrive()}}catch(e){root.textContent=e.message}

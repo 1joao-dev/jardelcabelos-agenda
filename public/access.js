@@ -70,6 +70,9 @@ function home(){
  exitTimer=setTimeout(finishClose,310);
 }
 function route(data){
+ if(['owner','admin','client'].includes(data.role)){
+  try{sessionStorage.setItem('jc-arrival',String(Date.now()))}catch{}
+ }
  if(data.role==='owner'||data.role==='admin')go('/');
  else if(data.role==='client')go('/cliente.html');
  else show('Sua conta ainda não está autorizada.',true);

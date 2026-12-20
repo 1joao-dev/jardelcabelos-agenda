@@ -1,3 +1,4 @@
+import {cut,arrive} from './jc-cut.js?v=1';
 import {api,go} from './studio-api.js';
 import {mountSculpture} from './sculpture.js?v=studio2';
 import {STORE,STATUSES,PAYMENTS,isPaid,awaitsPayment,canReceive,recordPayment,seed,uid,money,dateKey,fromDate,shiftDate,isDate,shortDate,longDate,timeEnd,asCents,checkAppointment,checkBackup,totals,periodRange,makeDemo} from './core.js?v=linked4';
@@ -111,15 +112,17 @@ function render(){
  }
  lastView=view;
 }
-function navigateTo(next){
- if(next===view)return;
- if(activeTransition)activeTransition.skipTransition();
- const change=()=>{view=next;query='';if(view==='agenda'||view==='finance')selected=dateKey();render();window.scrollTo({top:0,behavior:'instant'})};
- if(document.startViewTransition&&!reduced.matches){
-  const current=document.startViewTransition(change);activeTransition=current;
-  current.finished.catch(()=>{}).finally(()=>{if(activeTransition===current)activeTransition=null});
-  current.ready.catch(()=>{});
- }else change();
+function navigateTo(next,day=null){
+ if(next===view){if(day){selected=day;render()}return}
+ cut(()=>{
+  activeTransition=true;
+  try{
+   view=next;query='';
+   if(view==='agenda'||view==='finance')selected=day||dateKey();
+   if(view==='agenda')statusFilter='all';
+   render();window.scrollTo({top:0,behavior:'instant'});
+  }finally{activeTransition=null}
+ });
 }
 function modal(title,html){modalFocus=document.activeElement;$('#dialog-title').textContent=title;$('#dialog-content').innerHTML=html;$('#dialog-shell').hidden=false;document.body.classList.add('modal-open');requestAnimationFrame(()=>$('#dialog-content').querySelector('input,select,button')?.focus())}
 function close(){const shell=$('#dialog-shell');if(shell.hidden)return;shell.hidden=true;document.body.classList.remove('modal-open');modalFocus?.focus()}
@@ -202,7 +205,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.matches('for
  case 'receipt':{
   const ap=recordPayment(next.appointments.find(x=>x.id===id),{payment:data.payment,paidDate:data.paidDate,cents:asCents(data.price)});
   put('appointments',ap);checkBackup(next);
-  if(await save(next)){selected=ap.paidDate;view='finance';close();render();toast('Pagamento registrado no caixa.')}
+  if(await save(next)){close();navigateTo('finance',ap.paidDate);toast('Pagamento registrado no caixa.')}
   return;
  }
  case 'appointment':{const previous=next.appointments.find(x=>x.id===id);let clientId=data.clientId;if(!clientId){let name=data.clientName.trim();if(!name)return error('Informe o nome do cliente.');clientId=uid();next.clients.push({id:clientId,name,phone:data.phone.trim(),note:''})}let cents=asCents(data.price);if(cents===null)return error('Informe um valor válido.');const ap={id,clientId,service:data.service==='__custom'?data.customService.trim():data.service,date:data.date,time:data.time,duration:Number(data.duration),cents,status:data.status,payment:data.status==='completed'&&previous&&isPaid(previous)?previous.payment:'',paidDate:data.status==='completed'&&previous&&isPaid(previous)?previous.paidDate:'',note:data.note.trim()};if(ap.payment&&ap.paidDate>dateKey())return error('Informe a data real do recebimento.');
@@ -210,7 +213,7 @@ document.addEventListener('submit',async e=>{const f=e.target;if(!f.matches('for
   if(previous&&isPaid(previous)&&ap.clientId!==previous.clientId)return error('O pagamento já está vinculado a este cliente.');
   if(previous&&isPaid(previous)&&isPaid(ap)&&ap.cents!==previous.cents&&!confirm('Corrigir o valor recebido deste cliente?'))return;
   if(previous&&isPaid(previous)&&!isPaid(ap)&&!confirm('Remover o recebimento já registrado do caixa?'))return;
-  const msg=checkAppointment(ap,next);if(msg)return error(msg);put('appointments',ap);checkBackup(next);if(await save(next)){selected=ap.date;close();view='agenda';render();toast(isPaid(ap)?'Atendimento atualizado.':awaitsPayment(ap)?'Atendimento concluído. Pagamento pendente.':'Atendimento salvo.')}return;}
+  const msg=checkAppointment(ap,next);if(msg)return error(msg);put('appointments',ap);checkBackup(next);if(await save(next)){close();navigateTo('agenda',ap.date);toast(isPaid(ap)?'Atendimento atualizado.':awaitsPayment(ap)?'Atendimento concluído. Pagamento pendente.':'Atendimento salvo.')}return;}
  case 'client':{const name=data.name.trim();if(!name)return error('Informe o nome.');put('clients',{id,name,phone:data.phone.trim(),note:data.note.trim()});break}
  case 'service':{const name=data.name.trim(),duration=Number(data.duration),cents=data.price===''?null:asCents(data.price);if(!name||!Number.isInteger(duration)||duration<5||duration>480||(data.price!==''&&cents===null))return error('Revise os dados do serviço.');if(next.services.some(s=>s.id!==id&&s.name.toLowerCase()===name.toLowerCase()))return error('Já existe um serviço com esse nome.');put('services',{id,name,duration,cents});break}
  case 'expense':{const cents=asCents(data.price),name=data.name.trim();if(!name||!isDate(data.date)||cents===null||cents<=0)return error('Informe uma despesa válida.');put('expenses',{id,name,date:data.date,cents});break}
@@ -233,8 +236,8 @@ async function boot(){
   }
   $('#app').hidden=false;render();
   if(initialWarning)toast(initialWarning,true);
-  let seen=false;try{seen=sessionStorage.getItem('jc-account-intro')==='1';sessionStorage.setItem('jc-account-intro','1')}catch{}
-  if(seen||reduced.matches)splash.remove();else setTimeout(()=>{splash.classList.add('leaving');setTimeout(()=>splash.remove(),450)},650);
+  const arriving=arrive();let seen=false;try{seen=sessionStorage.getItem('jc-account-intro')==='1';sessionStorage.setItem('jc-account-intro','1')}catch{}
+  if(seen||reduced.matches||arriving)splash.remove();else setTimeout(()=>{splash.classList.add('leaving');setTimeout(()=>splash.remove(),450)},650);
   if(cloud)setInterval(async()=>{if(document.hidden||demo||saving||!$('#dialog-shell').hidden)return;try{const r=await api('staff-load');if(r.revision!==revision){db=realDb=checkBackup(r.data);revision=r.revision;cloudHours=r.hours;render()}}catch(e){if(e.status===401||e.status===403)location.replace('/entrar.html')}},25000);
  }catch(e){splash.remove();$('#startup-error').hidden=false}
 }
