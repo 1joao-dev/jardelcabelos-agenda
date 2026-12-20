@@ -1,15 +1,15 @@
 import {api,go} from './studio-api.js';
-import {stopIntro} from './motion-login.js?v=cinema2';
+import {stopIntro} from './motion-login.js?v=experience1';
 
 const $=s=>document.querySelector(s);
-const cinema=$('#cinema'),entry=$('#entry'),panel=$('#auth-panel'),wrap=$('#access-form-wrap'),notice=$('#access-notice');
+const cinema=$('#cinema'),panel=$('#auth-panel'),wrap=$('#access-form-wrap'),notice=$('#access-notice');
 const replay=$('#replay-intro'),statusText=$('#connection-status'),localBack=$('#local-back'),landingLocal=$('#landing-local');
 const roles={
  client:{label:'Área do cliente',title:'Seu próximo corte.',subtitle:'Entre para agendar e acompanhar seus horários.'},
  admin:{label:'Área administrativa',title:'Sua rotina, no controle.',subtitle:'Gerencie a agenda, os clientes e o caixa.'},
  owner:{label:'Dono / Developer',title:'Comando do studio.',subtitle:'Acesso à gestão do sistema e às permissões.'}
 };
-let mode='client',screen='login',configured=false,busy=false,recoveryToken='',connectionMessage='',exitTimer=0;
+let mode='client',screen='login',configured=false,busy=false,recoveryToken='',connectionMessage='',exitTimer=0,lastTrigger=null;
 function show(msg,error=false){notice.hidden=!msg;notice.textContent=msg||'';notice.classList.toggle('error',error)}
 function heading(){
  const role=roles[mode];$('#profile-label').textContent=role.label;
@@ -21,32 +21,39 @@ function form(){
  const signup=screen==='signup',recover=screen==='recover',newPass=screen==='reset';
  wrap.innerHTML=`<form class="auth-form-cinema" id="auth-form">${signup?'<label>Nome completo<input name="name" autocomplete="name" required maxlength="100"></label><label>Telefone (opcional)<input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>':''}${!newPass?'<label>E-mail<input name="email" type="email" autocomplete="email" required maxlength="254" placeholder="seu@email.com"></label>':''}${!recover?'<label>'+(newPass?'Nova senha':'Senha')+'<input name="password" type="password" autocomplete="'+(signup||newPass?'new-password':'current-password')+'" required minlength="'+(signup||newPass?'8':'1')+'" maxlength="128" placeholder="Digite sua senha"></label>':''}<button type="submit" class="cinema-submit" ${configured?'':'disabled'}>${newPass?'Salvar nova senha':recover?'Enviar link de recuperação':signup?(mode==='client'?'Criar minha conta':'Criar meu acesso'):'Entrar'} <span aria-hidden="true">↗</span></button><div class="cinema-form-links">${screen==='login'?(mode==='client'?'<button type="button" data-screen="signup">Criar conta de cliente</button>':'<button type="button" data-screen="signup">Primeiro acesso</button>')+'<button type="button" data-screen="recover">Esqueci a senha</button>':'<button type="button" data-screen="login">Voltar ao login</button>'}</div>${mode!=='client'&&screen==='login'?'<p class="cinema-permissions">As permissões são definidas pelo sistema, não pelo perfil escolhido.</p>':''}</form>`;
 }
-function chooseRole(role,next='login'){
+function chooseRole(role,next='login',trigger=null){
  if(busy||!roles[role])return;
- clearTimeout(exitTimer);mode=role;screen=next;
+ clearTimeout(exitTimer);mode=role;screen=next;lastTrigger=trigger||document.activeElement;
  if(next!=='reset')recoveryToken='';
  stopIntro();cinema.dataset.scene='auth';replay.hidden=true;
  panel.classList.remove('exiting');panel.hidden=false;panel.inert=false;
- entry.inert=true;
  form();show(connectionMessage,Boolean(connectionMessage));
+ if(!panel.open)panel.showModal();
+ document.body.classList.add('modal-open');
  const title=$('#auth-title');title.tabIndex=-1;title.focus({preventScroll:true});
 }
+function finishClose(){
+ if(panel.open)panel.close();
+ panel.hidden=true;panel.classList.remove('exiting');
+ cinema.dataset.scene='landing';document.body.classList.remove('modal-open');stopIntro();
+ if(lastTrigger?.isConnected)lastTrigger.focus({preventScroll:true});
+}
 function home(){
- if(busy||cinema.dataset.scene==='landing')return;
+ if(busy||!panel.open)return;
  clearTimeout(exitTimer);recoveryToken='';screen='login';
- panel.classList.add('exiting');panel.inert=true;entry.inert=false;
- cinema.dataset.scene='landing';replay.hidden=false;
- entry.querySelector('[data-mode="'+mode+'"]').focus({preventScroll:true});
- exitTimer=setTimeout(()=>{panel.hidden=true;panel.classList.remove('exiting')},330);
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches){finishClose();return}
+ panel.classList.add('exiting');
+ exitTimer=setTimeout(finishClose,310);
 }
 function route(data){
  if(data.role==='owner'||data.role==='admin')go('/');
  else if(data.role==='client')go('/cliente.html');
  else show('Sua conta ainda não está autorizada.',true);
 }
-entry.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)chooseRole(b.dataset.mode)});
+cinema.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)chooseRole(b.dataset.mode,'login',b)});
 $('#back-roles').addEventListener('click',home);
-$('[data-home]').addEventListener('click',home);
+panel.addEventListener('cancel',e=>{e.preventDefault();home()});
+panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)home()}});
 wrap.addEventListener('click',e=>{
  const b=e.target.closest('[data-screen]');if(!b||busy)return;
  screen=b.dataset.screen;recoveryToken='';form();show(connectionMessage,Boolean(connectionMessage));
@@ -70,7 +77,7 @@ const fragment=new URLSearchParams(location.hash.slice(1));
 const recovering=fragment.get('type')==='recovery'&&fragment.get('access_token');
 if(recovering){recoveryToken=fragment.get('access_token');chooseRole('client','reset')}
 else if(fragment.get('type')==='signup')chooseRole('client');
-if(location.hash)history.replaceState(null,'',location.pathname+location.search);
+if(fragment.has('type'))history.replaceState(null,'',location.pathname+location.search);
 function updateConnection(){
  statusText.textContent=configured?'Acesso online':'Acesso online ainda não ativado';
  landingLocal.hidden=localBack.hidden=configured;
