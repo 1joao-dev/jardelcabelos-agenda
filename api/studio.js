@@ -20,7 +20,11 @@ const auth=(path,body,token,method='POST')=>sup('/auth/v1/'+path,{method,body,to
 const rpc=(name,body,token)=>sup('/rest/v1/rpc/'+name,{method:'POST',body,token});
 const cleanEmail=v=>typeof v==='string'?v.trim().toLowerCase():'';
 const validEmail=v=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const validPassword=(v,n=8)=>typeof v==='string'&&v.length>=n&&v.length<=128;
+const validPassword=(v,n=12)=>typeof v==='string'&&v.length>=n&&v.length<=128;
+function checkNewPassword(v){
+ if(!validPassword(v)||v.trim().length<12||new Set(v.toLowerCase()).size<5||/^(1234567890|abcdefghij|qwertyuiop|jardelcabelos|password|senha)[0-9!@#$%._-]*$/i.test(v))
+  fail(400,'Use pelo menos 12 caracteres e evite sequências ou repetições.');
+}
 const staff=role=>role==='owner'||role==='admin';
 function origin(req){return 'https://'+req.headers.host}
 async function roleFor(token){return rpc('studio_me',{},token)}
@@ -29,21 +33,23 @@ async function current(req,res){
  if(token){try{const profile=await roleFor(token);if(profile?.role)return {token,...profile}}catch(e){if(e.status!==401&&e.status!==403)throw e}}
  if(!refresh)return null;
  let refreshed;try{refreshed=await auth('token?grant_type=refresh_token',{refresh_token:refresh})}catch(e){if([400,401,403].includes(e.status)){clearSession(res);return null}throw e}
- const profile=await roleFor(refreshed.access_token);setSession(res,refreshed);return {token:refreshed.access_token,...profile};
+ const profile=await roleFor(refreshed.access_token);if(!profile?.role){clearSession(res);return null}setSession(res,refreshed);return {token:refreshed.access_token,...profile};
 }
 const publicSession=s=>s?{configured:true,role:s.role,name:s.name,email:s.email}:{configured:true,role:null};
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, private');res.setHeader('Vary','Cookie');
  if(req.method!=='POST')return res.status(405).json({error:'Método inválido.'});
- const incoming=req.headers.origin;if((incoming&&incoming!==origin(req))||req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Origem inválida.'});
+ if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return res.status(415).json({error:'Formato inválido.'});
+ const incoming=req.headers.origin;if(!incoming||incoming!==origin(req)||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))return res.status(403).json({error:'Origem inválida.'});
  try{
   let b=req.body;if(typeof b==='string'){try{b=JSON.parse(b)}catch{fail(400,'Solicitação inválida.')}}if(!b||typeof b!=='object'||Array.isArray(b))fail(400,'Solicitação inválida.');
-  const action=b.action;if(action==='session'&&!enabled())return res.status(200).json({configured:false,role:null});
+  const action=b.action;if(action==='session'&&!enabled())fail(503,'Acesso online indisponível.');
   if(!enabled())fail(503,'A autenticação do studio ainda não foi ativada.');
   if(action==='login'||action==='signup'||action==='recover'){
    const email=cleanEmail(b.email);if(!validEmail(email))fail(400,'Informe um e-mail válido.');
    if(action==='recover'){try{await auth('recover?redirect_to='+encodeURIComponent(origin(req)+'/entrar.html'),{email})}catch(e){if(e.status===429)fail(429,'Muitas solicitações. Aguarde e tente novamente.');if(e.status>=500)throw e}return res.status(200).json({ok:true})}
-   if(!validPassword(b.password,action==='signup'?8:1))fail(400,action==='signup'?'Use uma senha com pelo menos 8 caracteres.':'Informe sua senha.');
+   if(action==='signup')checkNewPassword(b.password);
+   else if(!validPassword(b.password,1))fail(400,'Informe sua senha.');
    if(action==='signup'){
     const name=String(b.name||'').trim(),phone=String(b.phone||'').trim();if(!name||name.length>100||phone.length>40)fail(400,'Revise seu nome e telefone.');
     try{await auth('signup?redirect_to='+encodeURIComponent(origin(req)+'/entrar.html'),{email,password:b.password,data:{name,phone}})}catch(e){if(e.status===429)fail(429,'Muitos cadastros. Tente novamente mais tarde.');if(e.status>=500)throw e;fail(400,'Não foi possível cadastrar. Confira os dados ou use uma senha mais forte.')}
@@ -53,10 +59,14 @@ export default async function handler(req,res){
    const profile=await roleFor(t.access_token);if(!profile?.role)fail(403,'Confirme seu e-mail antes de entrar.');setSession(res,t);return res.status(200).json(publicSession(profile));
   }
   if(action==='reset'){
-   if(typeof b.token!=='string'||b.token.length>8192||!validPassword(b.password))fail(400,'Link inválido ou senha muito curta.');
-   try{await auth('user',{password:b.password},b.token,'PUT')}catch(e){if(e.status>=500)throw e;fail(400,'O link expirou ou a senha não atende aos requisitos.')}clearSession(res);return res.status(200).json({ok:true})
+   checkNewPassword(b.password);
+   if(typeof b.token!=='string'||!b.token||b.token.length>8192)fail(400,'Link inválido ou senha muito curta.');
+   try{await auth('user',{password:b.password},b.token,'PUT')}catch(e){if(e.status>=500)throw e;fail(400,'O link expirou ou a senha não atende aos requisitos.')}try{await auth('logout?scope=global',{},b.token)}catch{}clearSession(res);return res.status(200).json({ok:true})
   }
-  if(action==='logout'){const token=readCookie(req,ACCESS);if(token){try{await auth('logout',{},token)}catch{}}clearSession(res);return res.status(200).json({ok:true})}
+  if(action==='logout'){try{
+    const session=await current(req,res);
+    if(session)await auth('logout?scope=global',{},session.token);
+   }finally{clearSession(res)}return res.status(200).json({ok:true})}
   const s=await current(req,res);if(action==='session')return res.status(200).json(publicSession(s));if(!s)fail(401,'Sua sessão expirou. Entre novamente.');
   let result;
   switch(action){
@@ -75,7 +85,7 @@ export default async function handler(req,res){
  }catch(e){
   let status=e.status||500,message=e instanceof ApiError?e.message:'Falha temporária. Tente novamente.';
   if(e.code==='40001'){status=409;message='A agenda mudou em outro dispositivo. Atualize e tente novamente.'}
-  if(e.code==='P0001'){status=409;message=e.detail||'Não foi possível concluir.'}
+  if(e.code==='P0001'&&['book','cancel','slots','staff-save','staff-settings','owner-admin'].includes(req.body?.action)){status=409;message=e.detail||'Não foi possível concluir.'}
   if(e.code==='42501'){status=403;message='Você não tem permissão para esta ação.'}
   if(status>=500)message='Serviço temporariamente indisponível. Tente novamente.';
   return res.status(status>=400&&status<=599?status:500).json({error:message});
